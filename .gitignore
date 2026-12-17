@@ -11,3 +11,7 @@ node-data/
 *.tar.gz
 # Filled production settings (infra/production.env.example is the template)
 infra/production.env
+
+# Vercel deploy staging (scripts/deploy-vercel.ts) and its project link
+.vercel-deploy/
+.vercel/

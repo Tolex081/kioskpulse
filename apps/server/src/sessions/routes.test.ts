@@ -162,3 +162,37 @@ describe('kiosk status and event tail', () => {
     expect(recent.map((e) => (e.payload as { i: number }).i)).toEqual([3, 4]);
   });
 });
+
+describe('daemon link behind a proxy', () => {
+  it('is not reachable through a proxy or tunnel', async () => {
+    current = setup();
+    const { app } = current;
+    for (const headers of [{ 'x-forwarded-for': '203.0.113.9' }, { 'cf-connecting-ip': '203.0.113.9' }, { 'x-vercel-id': 'fra1::abc' }]) {
+      const res = await app.inject({ method: 'GET', url: '/api/daemon/stream', headers });
+      expect(res.statusCode).toBe(404);
+    }
+    const report = await app.inject({ method: 'POST', url: '/api/daemon/report', headers: { 'x-forwarded-for': '203.0.113.9' }, payload: {} });
+    expect(report.statusCode).toBe(404);
+    // Ordinary API routes still answer through a proxy.
+    expect((await app.inject({ method: 'GET', url: '/api/health', headers: { 'x-forwarded-for': '203.0.113.9' } })).statusCode).toBe(200);
+  });
+});
+
+describe('event log as JSON', () => {
+  it('returns the newest events, then only newer ones after an id', async () => {
+    current = setup();
+    const { app } = current;
+    const started = await app.inject({ method: 'POST', url: '/api/sessions', payload: { kioskId: DEMO_KIOSK_ID } });
+    expect(started.statusCode).toBe(201);
+    const first = await app.inject({ method: 'GET', url: '/api/events/log?tail=3' });
+    expect(first.statusCode).toBe(200);
+    expect(first.headers['cache-control']).toBe('no-store');
+    const events = first.json().events as { id: number }[];
+    expect(events.length).toBeGreaterThan(0);
+    expect(events.length).toBeLessThanOrEqual(3);
+    const last = events.at(-1)!.id;
+    const after = await app.inject({ method: 'GET', url: `/api/events/log?after=${last}` });
+    for (const e of after.json().events as { id: number }[]) expect(e.id).toBeGreaterThan(last);
+    expect((await app.inject({ method: 'GET', url: '/api/events/log?tail=5000' })).statusCode).toBe(400);
+  });
+});

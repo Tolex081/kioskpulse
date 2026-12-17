@@ -64,6 +64,13 @@ export function createServices(kioskRpc: FiberRpc, customerRpc: FiberRpc, o: Ser
 
 const startedAt = Date.now();
 
+const PROXY_HEADERS = ['x-forwarded-for', 'x-forwarded-host', 'forwarded', 'cf-connecting-ip', 'x-real-ip', 'x-vercel-id'];
+
+/** True when a request was relayed by a proxy or tunnel rather than sent straight to this process. */
+export function isProxied(headers: Record<string, unknown>): boolean {
+  return PROXY_HEADERS.some((h) => headers[h] !== undefined);
+}
+
 export function buildApp(deps: AppDeps): FastifyInstance {
   // forceCloseConnections: open SSE streams (daemon, event log) must not block shutdown.
   const app = Fastify({
@@ -71,6 +78,15 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     bodyLimit: 16 * 1024,
     forceCloseConnections: true,
     ...(deps.trustProxy ? { trustProxy: deps.trustProxy } : {}),
+  });
+
+  // The daemon link is for the IoT daemon on this host only. A request that came through a proxy or a
+  // tunnel (Caddy, Cloudflare, Vercel all add one of these headers) never reaches it, even though every
+  // daemon message is HMAC-signed as well.
+  app.addHook('onRequest', async (req, reply) => {
+    if (req.url.startsWith('/api/daemon/') && isProxied(req.headers)) {
+      return reply.code(404).send({ error: 'not_found' });
+    }
   });
 
   app.get('/api/health', async () => ({

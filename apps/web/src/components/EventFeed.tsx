@@ -39,10 +39,11 @@ export function useEventLog(sessionId?: string) {
 }
 
 export function StreamBadge({ status }: { status: StreamStatus }) {
-  const text = status === 'live' ? 'Live' : status === 'connecting' ? 'Connecting…' : 'Reconnecting…';
+  const text = status === 'live' ? 'Live' : status === 'polling' ? 'Live · polling' : status === 'connecting' ? 'Connecting…' : 'Reconnecting…';
+  const ok = status === 'live' || status === 'polling';
   return (
-    <span role="status" className={`inline-flex items-center gap-1.5 border-2 px-2 py-0.5 text-sm font-bold ${status === 'live' ? 'border-leaf bg-leaf-wash text-leaf' : 'border-ink bg-marigold-wash text-ink'}`}>
-      <span className={`size-2.5 ${status === 'live' ? 'bg-leaf' : 'bg-ink'}`} aria-hidden="true" />
+    <span role="status" className={`inline-flex items-center gap-1.5 border-2 px-2 py-0.5 text-sm font-bold ${ok ? 'border-leaf bg-leaf-wash text-leaf' : 'border-ink bg-marigold-wash text-ink'}`}>
+      <span className={`size-2.5 ${ok ? 'bg-leaf' : 'bg-ink'}`} aria-hidden="true" />
       {text}
     </span>
   );

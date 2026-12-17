@@ -1,10 +1,10 @@
 // Unit tests for the web app's logic: receipt verification in the browser (Web Crypto), event
 // stream parsing and wording, number formatting, and session state helpers.
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 // The server's own commitment code builds real lines; the browser check shares none of it.
 import { commit } from '../../../server/src/billing/preimage.ts';
 import { encodeRecord } from '../../../server/src/billing/records.ts';
-import { createSseParser, describeEvent } from './events.ts';
+import { createSseParser, describeEvent, openEventStream } from './events.ts';
 import { ckb, clock, shortHex, stopReasonText, wh, minutes } from './format.ts';
 import { checkLine, checkReceipt, decodeRecord, hexToBytes, type ReceiptLineInput } from './receiptVerify.ts';
 import { feedFor, sessionPhase } from './session.ts';
@@ -150,5 +150,59 @@ describe('minutes', () => {
   it('shows whole minutes plainly and keeps seconds otherwise', () => {
     expect(minutes(600)).toBe('10 min');
     expect(minutes(90)).toBe('1:30 min');
+  });
+});
+
+describe('event stream behind a buffering proxy', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const ev = (id: number) => ({ id, sessionId: null, type: 'daemon.connected', payload: { daemons: 1 }, at: 1_700_000_000_000 + id });
+
+  it('switches to polling the JSON log when the stream sends nothing', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      calls.push(input);
+      if (input.startsWith('/api/events/log')) {
+        const after = Number(new URL(input, 'http://x').searchParams.get('after') ?? 0);
+        const events = after === 0 ? [ev(1), ev(2)] : after < 3 ? [ev(3)] : [];
+        return new Response(JSON.stringify({ events }), { headers: { 'content-type': 'application/json' } });
+      }
+      // A stream whose bytes a proxy holds back: open, but silent until aborted.
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          init?.signal?.addEventListener('abort', () => c.error(new DOMException('aborted', 'AbortError')));
+        },
+      });
+      return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+    });
+    const seen: number[] = [];
+    const statuses: string[] = [];
+    const close = openEventStream({ tail: 2, firstByteMs: 30, pollMs: 10, onEvent: (e) => seen.push(e.id), onStatus: (s) => statuses.push(s) });
+    await vi.waitFor(() => expect(seen).toEqual([1, 2, 3]), { timeout: 2000 });
+    close();
+    expect(statuses).toContain('polling');
+    expect(statuses).not.toContain('live');
+    expect(calls[0]).toBe('/api/events?tail=2');
+    expect(calls.find((c) => c.startsWith('/api/events/log'))).toBe('/api/events/log?tail=2');
+    expect(calls).toContain('/api/events/log?after=2');
+  });
+
+  it('stays on the stream when it flows', async () => {
+    vi.stubGlobal('fetch', async () => {
+      const body = new ReadableStream<Uint8Array>({
+        start(c) {
+          c.enqueue(new TextEncoder().encode(': connected\n\nid: 7\nevent: daemon.connected\ndata: ' + JSON.stringify(ev(7)) + '\n\n'));
+        },
+      });
+      return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
+    });
+    const seen: number[] = [];
+    const statuses: string[] = [];
+    const close = openEventStream({ firstByteMs: 30, onEvent: (e) => seen.push(e.id), onStatus: (s) => statuses.push(s) });
+    await vi.waitFor(() => expect(seen).toEqual([7]), { timeout: 2000 });
+    await new Promise((r) => setTimeout(r, 80)); // past firstByteMs: must not fall back
+    close();
+    expect(statuses).toContain('live');
+    expect(statuses).not.toContain('polling');
   });
 });

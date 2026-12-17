@@ -223,6 +223,20 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
     return reply;
   });
 
+  /**
+   * The same activity log as plain JSON, for clients behind proxies that buffer Server-Sent Events
+   * (Cloudflare quick tunnels, Vercel rewrites). The web app falls back to polling this.
+   */
+  app.get('/api/events/log', async (req: FastifyRequest, reply) => {
+    const query = parse(eventsQuery, req.query, reply);
+    if (!query) return reply;
+    const list =
+      query.after !== undefined
+        ? repo.listEvents({ afterId: query.after, limit: 1000, ...(query.sessionId ? { sessionId: query.sessionId } : {}) })
+        : repo.listRecentEvents(query.tail, query.sessionId);
+    return sendJson(reply.header('cache-control', 'no-store'), 200, { events: list });
+  });
+
   /** IoT daemon subscribes here. The request itself must carry a fresh signed envelope in headers. */
   app.get(DAEMON_STREAM_PATH, async (req, reply) => {
     const verified = hub.verifySubscribe(envelopeFromHeaders(req.headers, `GET ${DAEMON_STREAM_PATH}`));

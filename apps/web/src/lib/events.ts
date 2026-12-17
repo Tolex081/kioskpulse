@@ -1,5 +1,6 @@
 // Server-Sent Events from GET /api/events, read with fetch so every event name (= event type)
 // arrives without registering listeners per type, and reconnects resume after the last id seen.
+import { z } from 'zod';
 import { eventSchema, type ServerEvent } from './api.ts';
 import { ckb, shortHex, wh } from './format.ts';
 
@@ -38,7 +39,8 @@ export function createSseParser() {
   };
 }
 
-export type StreamStatus = 'connecting' | 'live' | 'reconnecting';
+/** 'polling': a proxy on the way buffers the stream, so the log is fetched as JSON every few seconds. */
+export type StreamStatus = 'connecting' | 'live' | 'polling' | 'reconnecting';
 
 export interface StreamOptions {
   sessionId?: string;
@@ -46,7 +48,12 @@ export interface StreamOptions {
   tail?: number;
   onEvent: (e: ServerEvent) => void;
   onStatus: (s: StreamStatus) => void;
+  /** No byte from the stream within this long means a buffering proxy: switch to polling. */
+  firstByteMs?: number;
+  pollMs?: number;
 }
+
+const logSchema = z.object({ events: z.array(z.unknown()) });
 
 /** Opens the event stream and keeps it open (backoff 1 s → 10 s). Returns a function that closes it. */
 export function openEventStream(o: StreamOptions): () => void {
@@ -54,53 +61,100 @@ export function openEventStream(o: StreamOptions): () => void {
   let lastId: number | undefined;
   let backoff = 1000;
 
-  const url = () => {
+  const firstByteMs = o.firstByteMs ?? 4000;
+  const pollMs = o.pollMs ?? 1500;
+  let buffered = false;
+
+  const url = (path: string) => {
     const q = new URLSearchParams();
     if (o.sessionId) q.set('sessionId', o.sessionId);
     if (lastId !== undefined) q.set('after', String(lastId));
     else if (o.tail !== undefined) q.set('tail', String(o.tail));
     const s = q.toString();
-    return `/api/events${s ? `?${s}` : ''}`;
+    return `${path}${s ? `?${s}` : ''}`;
+  };
+
+  const deliver = (json: unknown) => {
+    const e = eventSchema.safeParse(json);
+    if (!e.success) return;
+    if (lastId !== undefined && e.data.id <= lastId) return;
+    lastId = e.data.id;
+    o.onEvent(e.data);
   };
 
   async function connectOnce(): Promise<void> {
-    const res = await fetch(url(), { signal: controller.signal, headers: { accept: 'text/event-stream' } });
-    if (!res.ok || !res.body) throw new Error(`events: HTTP ${res.status}`);
-    o.onStatus('live');
-    backoff = 1000;
-    const parse = createSseParser();
-    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) return;
-      for (const frame of parse(value)) {
-        let json: unknown;
-        try {
-          json = JSON.parse(frame.data);
-        } catch {
-          continue;
+    // One attempt; aborted by the outer controller or when no byte arrives in time.
+    const attempt = new AbortController();
+    const stop = () => attempt.abort();
+    controller.signal.addEventListener('abort', stop);
+    const timer = setTimeout(() => {
+      buffered = true;
+      attempt.abort();
+    }, firstByteMs);
+    try {
+      const res = await fetch(url('/api/events'), { signal: attempt.signal, headers: { accept: 'text/event-stream' } });
+      if (!res.ok || !res.body) throw new Error(`events: HTTP ${res.status}`);
+      const parse = createSseParser();
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let first = true;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        if (first) {
+          // The server writes ": connected" at once, so the first chunk proves the stream flows.
+          first = false;
+          clearTimeout(timer);
+          o.onStatus('live');
+          backoff = 1000;
         }
-        const e = eventSchema.safeParse(json);
-        if (!e.success) continue;
-        if (lastId !== undefined && e.data.id <= lastId) continue;
-        lastId = e.data.id;
-        o.onEvent(e.data);
+        for (const frame of parse(value)) {
+          try {
+            deliver(JSON.parse(frame.data));
+          } catch {
+            // not JSON: ignore the frame
+          }
+        }
       }
+    } finally {
+      clearTimeout(timer);
+      controller.signal.removeEventListener('abort', stop);
     }
   }
 
+  async function pollOnce(): Promise<void> {
+    const res = await fetch(url('/api/events/log'), { signal: controller.signal, headers: { accept: 'application/json' } });
+    if (!res.ok) throw new Error(`events log: HTTP ${res.status}`);
+    const body = logSchema.parse(await res.json());
+    for (const e of body.events) deliver(e);
+  }
+
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
   void (async () => {
     o.onStatus('connecting');
-    while (!controller.signal.aborted) {
+    while (!controller.signal.aborted && !buffered) {
       try {
         await connectOnce();
       } catch {
-        // fall through to reconnect
+        // fall through to reconnect, or to polling when the stream was buffered
       }
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted || buffered) break;
       o.onStatus('reconnecting');
-      await new Promise((r) => setTimeout(r, backoff));
+      await wait(backoff);
       backoff = Math.min(backoff * 2, 10_000);
+    }
+    while (!controller.signal.aborted) {
+      try {
+        await pollOnce();
+        o.onStatus('polling');
+        backoff = 1000;
+        await wait(pollMs);
+      } catch {
+        if (controller.signal.aborted) return;
+        o.onStatus('reconnecting');
+        await wait(backoff);
+        backoff = Math.min(backoff * 2, 10_000);
+      }
     }
   })();
 
