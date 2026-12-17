@@ -1,5 +1,9 @@
 // Server configuration from environment variables, validated at startup.
+import { isAbsolute, resolve } from 'node:path';
 import { z } from 'zod';
+import { MIN_SECRET_LENGTH } from './security/hmac.ts';
+
+export const REPO_ROOT = resolve(import.meta.dirname, '..', '..', '..');
 
 const localhostUrl = z
   .url()
@@ -12,7 +16,21 @@ export const configSchema = z.object({
   SERVER_HOST: z.string().default('127.0.0.1'),
   SERVER_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   PUBLIC_WEB_ORIGIN: z.url().default('http://localhost:5173'),
+  /** Relative paths resolve from the repo root. */
+  DATABASE_PATH: z
+    .string()
+    .min(1)
+    .default('./data/kioskpulse.sqlite')
+    .transform((p) => (p === ':memory:' || isAbsolute(p) ? p : resolve(REPO_ROOT, p))),
+  DAEMON_HMAC_SECRET: z.string().min(MIN_SECRET_LENGTH, `DAEMON_HMAC_SECRET must be at least ${MIN_SECRET_LENGTH} characters`),
   SESSION_MAX_SHANNONS: z.coerce.bigint().positive().default(50_000_000_000n),
+  /** Interval length for the seeded demo kiosk. */
+  INTERVAL_SECONDS: z.coerce.number().int().min(1).max(3600).default(5),
+  /** Hold invoices per minute, per session and per client IP. */
+  INVOICE_RATE_LIMIT_PER_MIN: z.coerce.number().int().min(1).max(10_000).default(30),
+  /** How long the customer has to get an interval payment held before the session stops. */
+  PAYMENT_GRACE_SECONDS: z.coerce.number().int().min(1).max(300).default(15),
+  FIBER_CURRENCY: z.enum(['Fibb', 'Fibt', 'Fibd']).default('Fibt'),
 });
 export type Config = z.infer<typeof configSchema>;
 

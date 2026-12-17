@@ -39,10 +39,19 @@ describe('GET /api/nodes', () => {
 });
 
 describe('loadConfig', () => {
+  const secret = { DAEMON_HMAC_SECRET: 's'.repeat(32) };
+
   it('applies defaults', () => {
-    const config = loadConfig({});
+    const config = loadConfig(secret);
     expect(config.SERVER_PORT).toBe(3000);
     expect(config.SESSION_MAX_SHANNONS).toBe(50_000_000_000n);
+    expect(config.FIBER_CURRENCY).toBe('Fibt');
+    expect(config.DATABASE_PATH).toMatch(/data[\\/]kioskpulse\.sqlite$/);
+  });
+
+  it('requires a long enough daemon HMAC secret', () => {
+    expect(() => loadConfig({})).toThrow(/DAEMON_HMAC_SECRET/);
+    expect(() => loadConfig({ DAEMON_HMAC_SECRET: 'short' })).toThrow(/at least 32/);
   });
 
   it('refuses a non-localhost fnn RPC URL', () => {
