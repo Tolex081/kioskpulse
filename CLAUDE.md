@@ -1,0 +1,28 @@
+# KioskPulse
+
+Pay-per-unit billing for unattended kiosks (solar charging booths, smart lockers, vending/laundry; EV charging is a later market) over Fiber Network channels on Nervos CKB testnet. The kiosk issues one hold invoice per metering interval; the customer node pays it with the meter reading in `custom_records`; the invoice preimage is `sha256(record || nonce)`, so every receipt line proves payment and delivery. Hackathon: "Show Me the Use Case: Fiber Network Product Hackathon", window 4–18 Dec 2026.
+
+Full plan, data model, env vars and phase log: `docs/PLAN.md`. Read it at the start of every session and update its Phase log at the end.
+
+## Stack
+fnn v0.10.1 (JSON-RPC :8227) · Node 26 · TypeScript strict · Fastify 5 + zod 4 · React 19 + Vite 8 + Tailwind 4 (PWA) · SQLite via `node:sqlite` · Vitest 5 · npm workspaces (`apps/web`, `apps/server`, `apps/daemon`).
+
+## Commands
+Filled in during Phase 1; keep current.
+- install: `npm install`
+- run: _tbd_
+- test: `npm test`
+- lint/typecheck: _tbd_
+
+## Rules
+- Working MVP, not mock screens: every visible feature works end to end on real data paths. Anything simulated (relay, meter) is labelled as such in UI and docs.
+- Only real libraries and real Fiber RPC methods; check docs (v0.10.1 `crates/fiber-lib/src/rpc/README.md`) before using one. No invented endpoints.
+- Secrets (fnn keys, passwords, HMAC secrets) never in client code or the repo; `.env` and node data dirs are git-ignored.
+- Small verifiable steps; project stays runnable. After each task run the app and tests and fix failures.
+- Every screen handles loading, empty and error states. Validate input at every boundary (forms, API routes, RPC responses via zod).
+- Small, well-named functions. Tests for core logic (invoice/preimage/record, rate limits, caps).
+- Security: invoice rate limiting, per-session spend cap, HMAC-signed server↔daemon messages, fnn RPC on localhost only.
+- Demo data only when seeded on purpose and labelled as demo.
+- Ask before adding a dependency or paid service not listed in `docs/PLAN.md`.
+- Wording: "metered micro-invoices" / "interval-based hold invoices", "near-zero fees" — never "streaming primitive" or "fee-less".
+- End each phase with a short report (works now / how to try / what's left), update the Phase log, and commit.
