@@ -32,7 +32,14 @@ Customer node                         Kiosk backend + kiosk fnn               Io
                                ◄───   receipt: [record_i, nonce_i, preimage_i, payment_hash_i]
 ```
 
-Anyone can check a receipt line by recomputing `sha256(sha256(record||nonce)) == payment_hash`. Fiber v0.10.1 exposes `custom_records` on the **payer's** `send_payment`/`get_payment` result, not on the receiver's `get_invoice`; the preimage commitment is what makes the kiosk side verifiable. Phase 1 must confirm this on a live node.
+Anyone can check a receipt line by recomputing `sha256(sha256(record||nonce)) == payment_hash`. Fiber v0.10.1 exposes `custom_records` on the **payer's** `send_payment`/`get_payment` result, not on the receiver's `get_invoice`; the preimage commitment is what makes the kiosk side verifiable.
+
+### 3a. custom_records: where they are visible (Phase 1 findings)
+
+- **Hash algorithm (confirmed live):** `new_invoice` defaults to `hash_algorithm: ckb_hash` (blake2b). The receipt scheme needs `sha256(preimage) == payment_hash`, so every interval invoice must pass `hash_algorithm: "sha256"`. A hold invoice created that way reports `{"hash_algorithm":"sha256"}` in `invoice.data.attrs`.
+- **Receiver side (from the v0.10.1 source, `crates/fiber-lib/src/fiber/channel.rs` ~L2147-2170):** when the final-hop TLC arrives, fnn writes the onion's `custom_records` to its store (`insert_payment_custom_records`) **only if it already has the preimage** (regular invoice or keysend). For a hold invoice the preimage is unknown at that moment, so the records are not stored. No v0.10.1 RPC reads that store on the receiving side either: `get_invoice` returns only `invoice_address`, `invoice`, `status`, and `get_payment` reads the payer's payment session. **Result: the kiosk cannot read the customer's custom_records through RPC.** The live spike (`npm run spike:custom-records`) confirms or corrects this. See the Phase log.
+- **Payer side:** `send_payment` and `get_payment` return `custom_records` from the payer's own session (`session.request.custom_records`), i.e. what the customer attached.
+- **Design consequence for Phase 2:** the kiosk is the source of truth for each record. It builds `record_i`, keeps `record_i`/`nonce_i`/`preimage_i` in SQLite and commits to them through `payment_hash_i = sha256(sha256(record_i||nonce_i))` in the hold invoice. The customer echoes `record_i` in `custom_records` (visible in its own `get_payment`), and settlement reveals `preimage_i` to the payer (`get_payment.payment_preimage`). The receipt verifies from either side without the kiosk reading the payer's records.
 
 ## 4. Assumptions (proceeding unless told otherwise)
 
@@ -145,3 +152,8 @@ SERVER_PORT=3000                                 # added in Phase 1
 ## Phase log
 
 - Phase 0 (17 Dec 2026): plan written, versions checked. Decisions: full scope, backend-run customer fnn, SQLite. Awaiting go-ahead for Phase 1.
+- Phase 1 (17 Dec 2026), environment and nodes.
+  - **Works now:** npm-workspaces monorepo (TS 7.0.2 strict, Vitest 5, Node 26 type stripping, no build step for server/scripts). Fastify `/api/health` + `/api/nodes`; Vite/React/Tailwind shell showing both live nodes with loading/error/empty states. fnn v0.10.1 (Windows binary, SHA-256 checked) runs as two testnet nodes, `kiosk` (RPC 8227/P2P 8228) and `customer` (8237/8238, demo custodial wallet). Both are connected to the testnet bootnodes and answer `node_info`. Keys are generated locally and encrypted by fnn with `FIBER_SECRET_KEY_PASSWORD` from `.env` (git-ignored). Typed, zod-validated RPC client for the 12 methods, unit-tested against fixtures recorded from the live nodes. CKB testnet address + balance via the CKB indexer RPC. Bootnode-verified peer-id derivation, so the customer can `connect_peer` to the local kiosk.
+  - **How to try:** `npm install && npm test`; `npm run nodes:download && npm run nodes:init && npm run nodes:start && npm run nodes:status`; `npm run dev:server` + `npm run dev:web`, open http://localhost:5173.
+  - **Left / waiting:** faucet funds had not arrived on either address when this entry was written (claims submitted by the user; the explorer shows no transactions yet). Once funded: `npm run channel:open`, then `npm run spike:custom-records`, then record the live findings in 3a and here. The rpc tests for channel/payment fixtures auto-enable when those scripts save them.
+  - Notes: repo branch is `master` (no `main` exists). `.gitattributes` keeps `*.sh` LF. For Docker hosting, fnn RPC must stay reachable only over localhost (same container or shared network namespace). The server's config refuses non-localhost fnn RPC URLs.
