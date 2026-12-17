@@ -1,0 +1,99 @@
+# KioskPulse on one Linux VPS. Full steps: infra/DEPLOY.md.
+#   cp infra/production.env.example infra/production.env   # then fill in the secrets
+#   docker compose -f infra/docker-compose.yml up -d --build
+#
+# Every service shares the network namespace of `net`, so the server reaches both fnn RPC ports and
+# Caddy reaches the server over 127.0.0.1. Only `net` publishes ports: 80/443 (Caddy: the PWA and
+# /api) and 8228 (the kiosk node's Fiber P2P port). fnn RPC (8227, 8237) is never published.
+name: kioskpulse
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: infra/Dockerfile
+    target: app
+  image: kioskpulse-app:latest
+  env_file: production.env
+  network_mode: service:net
+  restart: unless-stopped
+  depends_on: [net]
+
+services:
+  # Holds the shared network namespace and the published ports. Never restarts on deploys,
+  # so the other containers keep their network when one of them is recreated.
+  net:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: app
+    image: kioskpulse-app:latest
+    command: ["sleep", "infinity"]
+    init: true
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+      - "8228:8228"
+    restart: unless-stopped
+
+  fnn-kiosk:
+    <<: *app
+    command: ["sh", "infra/docker/fnn-run.sh", "kiosk"]
+    volumes:
+      - kiosk-node:/app/node-data/kiosk
+    stop_grace_period: 30s
+
+  fnn-customer:
+    <<: *app
+    command: ["sh", "infra/docker/fnn-run.sh", "customer"]
+    volumes:
+      - customer-node:/app/node-data/customer
+    stop_grace_period: 30s
+
+  server:
+    <<: *app
+    command: ["node", "apps/server/src/index.ts"]
+    depends_on: [net, fnn-kiosk, fnn-customer]
+    environment:
+      SERVER_HOST: 127.0.0.1
+      SERVER_PORT: "3000"
+      TRUST_PROXY: loopback
+      DATABASE_PATH: /app/data/kioskpulse.sqlite
+    volumes:
+      - server-data:/app/data
+    # SIGTERM stops running sessions cleanly (open invoices cancelled, relay OFF) before exit.
+    stop_grace_period: 20s
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  daemon:
+    <<: *app
+    command: ["node", "apps/daemon/src/index.ts"]
+    depends_on: [net, server]
+    environment:
+      DAEMON_SERVER_URL: http://127.0.0.1:3000
+
+  caddy:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+      target: caddy
+    image: kioskpulse-caddy:latest
+    network_mode: service:net
+    depends_on: [net, server]
+    env_file: production.env
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  kiosk-node:
+  customer-node:
+  server-data:
+  caddy-data:
+  caddy-config:

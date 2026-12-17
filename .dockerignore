@@ -1,0 +1,15 @@
+node_modules
+**/node_modules
+node-data
+data
+dist
+**/dist
+.env
+.env.*
+!.env.example
+infra/production.env
+.git
+.impeccable
+.claude
+*.log
+*.sqlite

@@ -9,3 +9,5 @@ data/
 # fnn binaries, downloads and node data dirs (keys live in node-data/<node>/ckb/key)
 node-data/
 *.tar.gz
+# Filled production settings (infra/production.env.example is the template)
+infra/production.env
