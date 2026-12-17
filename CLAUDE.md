@@ -2,7 +2,7 @@
 
 Pay-per-unit billing for unattended kiosks (solar charging booths, smart lockers, vending/laundry; EV charging is a later market) over Fiber Network channels on Nervos CKB testnet. The kiosk issues one hold invoice per metering interval; the customer node pays it with the meter reading in `custom_records`; the invoice preimage is `sha256(record || nonce)`, so every receipt line proves payment and delivery. Hackathon: "Show Me the Use Case: Fiber Network Product Hackathon", window 4–18 Dec 2026.
 
-Full plan, data model, env vars and phase log: `docs/PLAN.md`. Read it at the start of every session and update its Phase log at the end.
+Full plan, data model, env vars and phase log: `docs/PLAN.md`. Product/design truth: `PRODUCT.md`. Docs for judges: `README.md`, `docs/TECHNICAL.md`, `docs/SUBMISSION.md`, `docs/DEMO_SCRIPT.md`. Read it at the start of every session and update its Phase log at the end.
 
 ## Stack
 fnn v0.10.1 (JSON-RPC :8227) · Node 26 · TypeScript strict · Fastify 5 + zod 4 · React 19 + Vite 8 + Tailwind 4 (PWA) · SQLite via `node:sqlite` · Vitest 5 · npm workspaces (`apps/web`, `apps/server`, `apps/daemon`).
@@ -18,6 +18,10 @@ Keep current. Node 26 runs the `.ts` files directly (type stripping): no build s
 - channel + spike: `npm run channel:open` · `npm run spike:custom-records`
 - real session via the API: `npm run session:try -- --intervals 3` · check a receipt: `npm run receipt:verify -- <session-id> --payer`
 - load test (billing core, simulated meter): `npm run load:pulse -- --streams 50 --pulses 200`
+- web: kiosk `/kiosk/demo-solar-booth-1`, customer `/k/demo-solar-booth-1`, session `/s/:id`, receipt `/r/:id`, console `/console`. Stopping a session needs the stop token from `POST /api/sessions` in header `x-stop-token` (the browser keeps it in localStorage).
+- PWA icons: `node scripts/make-icons.ts` (renders `apps/web/public/icon-*.png`)
+- hosting: `docker compose -f infra/docker-compose.yml up -d --build` on a VPS, with `infra/production.env` (see `infra/DEPLOY.md`; never run the same node keys in two places)
+- new env in Phase 3: `SESSION_MAX_SECONDS` (auto-stop), `TRUST_PROXY=loopback` behind Caddy
 - Imports between TS files use the `.ts` extension; only erasable TS syntax (no enums, no parameter properties).
 
 ## Rules

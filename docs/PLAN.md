@@ -1,6 +1,6 @@
 # KioskPulse — pre-build plan (Phase 0)
 
-Status: Phases 0–2 done; Phase 3 (UI, hosting, submission) next. Each build phase runs in its own Claude Code session; this file plus `CLAUDE.md` is the hand-off between them. Update the "Phase log" at the bottom when a phase ends.
+Status: Phases 0–3 done (Phase 3: UI, hosting setup, submission docs). What is left needs the user: VPS and domain, video, prose rewrite, repo access, submission. Each build phase runs in its own Claude Code session; this file plus `CLAUDE.md` is the hand-off between them. Update the "Phase log" at the bottom when a phase ends.
 
 ## 1. Product in five sentences
 
@@ -70,7 +70,9 @@ Anyone can check a receipt line by recomputing `sha256(sha256(record||nonce)) ==
 - Q1 Deadline — **decided (17 Dec):** the user has more time than the brief's 18 Dec date. Build the full blueprint scope: MUSTs first, then the SHOULD (session termination), then extras. Physical relay stays behind the daemon's relay interface and is built only if hardware is available.
 - Q2 Customer node — **decided:** a second `fnn` run by the backend acts as a demo customer wallet, labelled custodial in UI and docs. In-browser `@nervosnetwork/fiber-js` is not in scope.
 - Q3 Storage — **decided:** SQLite via Node's built-in `node:sqlite`. No PostgreSQL or Redis.
-- Q4 Open: team name and members, hosting target for the live URL — needed for Phase 3, not blocking.
+- Q4 Hosting — **decided (17 Dec):** Docker on a Linux VPS the user provides (Caddy for HTTPS, fnn RPC never published). Team name and members are still open (TODO in `docs/SUBMISSION.md`).
+- Q5 Repo and AI — **decided (17 Dec):** private GitHub repository, the user invites the judges; the submission claims the AI-assistance allowance.
+- Q6 Dependencies — **decided (17 Dec):** `qrcode` (+ `@types/qrcode`) approved for the kiosk QR. Testing Library/jsdom and Playwright were not approved: UI logic is tested as pure functions and the browser journey is run by hand.
 
 ## 6. Stack (versions checked 17 Dec 2026)
 
@@ -154,6 +156,8 @@ PAYMENT_GRACE_SECONDS=15                         # added in Phase 2: time to get
 FIBER_CURRENCY=Fibt                              # added in Phase 2: testnet invoices
 DAEMON_SERVER_URL=http://127.0.0.1:3000          # added in Phase 2: daemon → server
 DAEMON_KIOSK_ID=demo-solar-booth-1               # added in Phase 2: kiosk the daemon's relay belongs to
+SESSION_MAX_SECONDS=600                          # added in Phase 3: a session stops by itself after this long (time_limit)
+TRUST_PROXY=                                     # added in Phase 3: "loopback" behind Caddy on the same host
 ```
 
 `DAEMON_HMAC_SECRET` is required (32+ characters); the server refuses to start without it. Relative `DATABASE_PATH` resolves from the repo root.
@@ -172,7 +176,7 @@ Status after Phase 2: all four are implemented.
 - Spend: before every invoice the server refuses (and stops the session cleanly) if `spent + amount` would pass the session cap (`min(kiosk.max_session_shannons, SESSION_MAX_SHANNONS, requested capShannons)`) or `amount` exceeds the payer's channel `local_balance − offered_tlc_balance` read live from `list_channels`.
 - Server ↔ daemon: every message is `{id, ts, body, sig = HMAC-SHA256(secret, id.ts.body)}`; the receiver refuses a bad signature, a timestamp off by more than 30 s, and any id it has already seen (`security/hmac.ts`). The daemon's subscribe request is signed too (headers `x-kp-id/ts/sig`).
 - zod on every route (params, body, query; unknown body keys refused) and on every fnn RPC response; fnn RPC URLs must be localhost (config refuses others). Nonce and preimage of an unsettled interval are never returned by the API.
-- Known gap: the session id (random UUID v4) is the only credential for stop/receipt. Fine for the demo; a per-customer token belongs with real customer accounts.
+- ~~Known gap: the session id is the only credential for stop.~~ Closed in Phase 3: `POST /api/sessions` returns a one-time stop token (only its SHA-256 is stored) and stop needs it in `x-stop-token` (403 otherwise, logged as `security.stop_refused`). Reading a session or receipt stays public by id. `SESSION_MAX_SECONDS` bounds how long any session can run.
 
 ## 11. Phases
 
@@ -199,3 +203,13 @@ Status after Phase 2: all four are implemented.
   - **Channel after Phase 2:** customer spendable 399.9745 CKB (from 399.98; Phase 2's live runs spent ~0.0055 CKB in total). A demo minute costs ~0.005 CKB at the demo tariff.
   - **Left for Phase 3:** the web UI (start/stop, live meter, receipt view, operator console on `/api/events`), hosting (server + daemon + fnn in Docker, fnn RPC kept on localhost), docs. Optional later: physical USB/GPIO relay behind `apps/daemon/src/relay.ts`, a per-customer session token (today the session UUID is the only credential), `shutdown_channel` from the UI (record its fixture when first used; do not close the demo channel before the video).
   - Notes: `.env` needs no new keys (new ones have defaults). WAL with `synchronous = NORMAL`, because a full fsync on Windows cost 60–120 ms per write. A server restart (including `node --watch` reloads) ends any running session as `failed / server_restarted` and cancels its open invoice.
+- Phase 3 (17 Dec 2026), UI, hosting setup, submission docs.
+  - **Works now (live on testnet):** the React 19 PWA (`apps/web`, manifest, icons, shell-only service worker) runs the whole journey against the live nodes. **Kiosk screen** `/kiosk/demo-solar-booth-1` (tablet landscape): QR (`qrcode`), outlet state, the running session, an operator-console overlay. **Onboarding** `/k/:id`: live kiosk node ID, fnn version, channel state and balances, custodial demo wallet explained, price, cap, time limit, Start (blocked with a plain reason when a node is down, the channel is missing/not ready, the balance is 0 or the kiosk is busy). **Session** `/s/:id`: Wh, CKB spent, intervals, countdown to the time limit, outlet state from the daemon, the "selvedge" band (one printed repeat per settled interval), payment feed, Stop. **Receipt** `/r/:id`: every line with record/nonce/preimage/hash, "Verify in this browser" (Web Crypto sha256 + record decode), JSON download. **Console** `/console`: health tiles and the live `/api/events` feed with filters. Every screen has loading, empty and error states; meter, relay and wallet are labelled simulated/custodial. Design direction "wax-print selvedge" (`PRODUCT.md`, `apps/web/.impeccable/`), built for bright sun: high contrast, large figures.
+  - Server additions: `GET /api/kiosks/:id/status` (node, channel, wallet, relay, daemon, active session), stop token (`x-stop-token`), `SESSION_MAX_SECONDS` auto-stop (`time_limit`), `endsAt` on sessions, `/api/events?tail=` replay, `TRUST_PROXY`, schema migration for `session.stop_token_hash`. Interval numbers shown to people count from 1 (records keep 0-based `seq`).
+  - Hosting: `infra/Dockerfile`, `infra/docker-compose.yml` (both fnn nodes, server, daemon, Caddy in one network namespace; only 80/443 and the kiosk P2P port published; fnn RPC never), `infra/Caddyfile` (`/api/daemon/*` blocked, SSE unbuffered), `infra/production.env.example`, `infra/DEPLOY.md`. **Not built or run yet:** Docker was not running on the dev machine, and no VPS exists; the image and the compose file are unverified.
+  - Restart gap: production runs without `--watch`, restarts automatically, SIGTERM stops sessions as `server_shutdown`; sessions left running are ended as `server_restarted` on boot (UI explains it); `SESSION_MAX_SECONDS` caps any forgotten session.
+  - Tested: `npm test` 115 pass, 1 skipped (15 files; includes the live 3-interval testnet session). New web tests verify receipts in the browser code path against lines built by the server's own commit/record code, plus tampered variants, SSE parsing, event wording, formatting, session phases. `npm run typecheck` clean; `npm run build` OK (JS ~390 kB, gzip ~120 kB). **Browser journey run by hand** on the live nodes (in-app browser, 375/390 px phone and 1280×800 kiosk): onboarding → Start → intervals settling in 0.29–0.33 s, outlet ON via the daemon → Stop (outlet OFF) → receipt → "All 5 lines verify"; kiosk screen and console overlay during a live session; a stop without the token got 403. Settle times across 21 measured intervals: 274–428 ms; routing fee 0 on all.
+  - Docs: `README.md`, `docs/TECHNICAL.md` (live/simulated/mocked table, measured numbers, security), `docs/SUBMISSION.md` (DRAFT prose + TODOs), `docs/DEMO_SCRIPT.md` (8 shots, ~3 min + pitch).
+  - **Channel after Phase 3:** customer spendable 399.9609 CKB (Phase 3 test and browser runs spent ~0.014 CKB).
+  - **Left (user only):** rent a VPS and point a domain, fund the VPS nodes (~1,100 faucet CKB) and open their channel (`infra/DEPLOY.md`), fill the hosted URL and node IDs into README/SUBMISSION; team name and members; rewrite every DRAFT section in your own words and check the "verify" market figures; record the video (`docs/DEMO_SCRIPT.md`); create the private GitHub repo, push, invite the judges; pick a licence; submit.
+  - Optional later: real relay/meter behind the daemon interface, customer-held wallet (fiber-js or mobile), `shutdown_channel` from the UI.
