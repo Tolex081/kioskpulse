@@ -1,0 +1,425 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-17T13:23:55.370Z",
+  "title": "Design System: KioskPulse",
+  "extensions": {
+    "colorMeta": {
+      "cloth": {
+        "role": "neutral",
+        "displayName": "Cotton Ground",
+        "tonalRamp": [
+          "#2f2c1d",
+          "#554c2b",
+          "#7c6e37",
+          "#9f8d47",
+          "#b8a760",
+          "#d0c495",
+          "#e5e0cc",
+          "#f5f4ef"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#8c8c8c",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink Black",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#595959",
+          "#737373",
+          "#8c8c8c",
+          "#b3b3b3",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "tonalRamp": [
+          "#242428",
+          "#3b3b45",
+          "#515162",
+          "#68687e",
+          "#818197",
+          "#ababba",
+          "#d6d6dc",
+          "#f2f2f3"
+        ]
+      },
+      "indigo": {
+        "role": "primary",
+        "displayName": "Shell Indigo",
+        "tonalRamp": [
+          "#181c34",
+          "#1f2860",
+          "#24328f",
+          "#2e40b8",
+          "#475ad1",
+          "#8591e0",
+          "#c5caec",
+          "#eeeff7"
+        ]
+      },
+      "indigo-deep": {
+        "role": "primary",
+        "displayName": "Indigo Deep",
+        "tonalRamp": [
+          "#181c34",
+          "#1e2661",
+          "#223091",
+          "#2c3dba",
+          "#4557d3",
+          "#838fe2",
+          "#c5caed",
+          "#eeeff7"
+        ]
+      },
+      "indigo-wash": {
+        "role": "neutral",
+        "displayName": "Indigo Wash",
+        "tonalRamp": [
+          "#1d202f",
+          "#2b3155",
+          "#37407c",
+          "#46539f",
+          "#606cb9",
+          "#959dd0",
+          "#ccd0e5",
+          "#eff0f5"
+        ]
+      },
+      "marigold": {
+        "role": "secondary",
+        "displayName": "Marigold Ink",
+        "tonalRamp": [
+          "#3d2f0f",
+          "#76550a",
+          "#b37d00",
+          "#e6a000",
+          "#ffba1a",
+          "#ffd166",
+          "#f9e6b8",
+          "#faf5eb"
+        ]
+      },
+      "marigold-wash": {
+        "role": "neutral",
+        "displayName": "Marigold Wash",
+        "tonalRamp": [
+          "#3b3011",
+          "#72580e",
+          "#ab8107",
+          "#dca509",
+          "#f6bf23",
+          "#f9d46c",
+          "#f7e7bb",
+          "#f9f6eb"
+        ]
+      },
+      "vermilion": {
+        "role": "secondary",
+        "displayName": "Vermilion Ink",
+        "tonalRamp": [
+          "#381915",
+          "#692216",
+          "#9e2715",
+          "#cb331a",
+          "#e54c34",
+          "#ed8878",
+          "#f2c7c0",
+          "#f8eeec"
+        ]
+      },
+      "vermilion-deep": {
+        "role": "secondary",
+        "displayName": "Vermilion Deep",
+        "tonalRamp": [
+          "#391913",
+          "#6d2113",
+          "#a3260f",
+          "#d23113",
+          "#ec4a2d",
+          "#f28773",
+          "#f4c6be",
+          "#f9eeec"
+        ]
+      },
+      "vermilion-wash": {
+        "role": "neutral",
+        "displayName": "Vermilion Wash",
+        "tonalRamp": [
+          "#381b14",
+          "#6b2615",
+          "#a02f13",
+          "#cd3c18",
+          "#e75632",
+          "#ef8e76",
+          "#f2c9bf",
+          "#f8efec"
+        ]
+      },
+      "leaf": {
+        "role": "tertiary",
+        "displayName": "Leaf",
+        "tonalRamp": [
+          "#133a25",
+          "#126e3d",
+          "#0ea555",
+          "#11d46e",
+          "#2bee87",
+          "#72f3af",
+          "#bdf4d7",
+          "#ecf9f2"
+        ]
+      },
+      "leaf-wash": {
+        "role": "neutral",
+        "displayName": "Leaf Wash",
+        "tonalRamp": [
+          "#1c3024",
+          "#29573a",
+          "#337f50",
+          "#42a467",
+          "#5bbd81",
+          "#92d3ab",
+          "#cbe7d5",
+          "#eff6f1"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule Stone",
+        "tonalRamp": [
+          "#292823",
+          "#474539",
+          "#65614d",
+          "#827d63",
+          "#9c967d",
+          "#bdb9a8",
+          "#dddcd4",
+          "#f3f3f1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "The one live Wh figure per screen (kiosk size)."
+      },
+      "figure-sm": {
+        "displayName": "Figure (phone)",
+        "purpose": "The Wh figure on the customer phone."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles; 2.25rem on Home, 3rem on the kiosk idle invitation."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Stat-tile values, outlet state, balances."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Lead explanations."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Default copy, banners, tables, empty states."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase indigo field and tile labels, table headers."
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "SIMULATED / DEMO / LIVE labels and repeat cell numbers."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Hashes, hex, keys, URLs, console timestamps only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "drawer",
+        "value": "-12px 0 24px rgb(17 17 17 / 0.18)",
+        "purpose": "Kiosk console overlay drawer only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "print-in",
+        "value": "160ms steps(2, end); opacity 0 to 1, translateY(-4px) to 0",
+        "purpose": "A new repeat or console line lands in two frames; disabled under prefers-reduced-motion."
+      },
+      {
+        "name": "color-state",
+        "value": "150ms (Tailwind default ease)",
+        "purpose": "Button fill to deep tone on hover/active."
+      },
+      {
+        "name": "skeleton-pulse",
+        "value": "Tailwind animate-pulse on rule/60",
+        "purpose": "Loading placeholders."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Start and confirm actions; full width, 64px.",
+      "html": "<button class=\"ds-btn-primary\">Start charging</button>",
+      "css": ".ds-btn-primary{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;padding:0 24px;font-size:1.25rem;font-weight:700;background:#1e2a78;color:#ffffff;border:2px solid #1e2a78;border-radius:0;cursor:pointer;transition:background-color 150ms,border-color 150ms}.ds-btn-primary:hover,.ds-btn-primary:active{background:#141c55;border-color:#141c55}.ds-btn-primary:focus-visible{outline:3px solid #f2a900;outline-offset:2px}.ds-btn-primary:disabled{background:#d8d6cc;border-color:#d8d6cc;color:#3d3d4a;cursor:not-allowed}"
+    },
+    {
+      "name": "Stop Button",
+      "kind": "button",
+      "refersTo": "button-stop",
+      "description": "The sole action in the sticky tray while charging.",
+      "html": "<button class=\"ds-btn-stop\">Stop charging</button>",
+      "css": ".ds-btn-stop{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:64px;padding:0 24px;font-size:1.25rem;font-weight:700;background:#c8321a;color:#ffffff;border:2px solid #c8321a;border-radius:0;cursor:pointer;transition:background-color 150ms,border-color 150ms}.ds-btn-stop:hover,.ds-btn-stop:active{background:#a3260f;border-color:#a3260f}.ds-btn-stop:focus-visible{outline:3px solid #f2a900;outline-offset:2px}.ds-btn-stop:disabled{background:#d8d6cc;border-color:#d8d6cc;color:#3d3d4a;cursor:not-allowed}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary actions such as Operator console.",
+      "html": "<button class=\"ds-btn-quiet\">Operator console</button>",
+      "css": ".ds-btn-quiet{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;padding:0 16px;font-size:1rem;font-weight:700;background:#ffffff;color:#111111;border:2px solid #111111;border-radius:0;cursor:pointer;transition:background-color 150ms,border-color 150ms}.ds-btn-quiet:hover,.ds-btn-quiet:active{background:#e6e8f4;border-color:#111111}.ds-btn-quiet:focus-visible{outline:3px solid #f2a900;outline-offset:2px}.ds-btn-quiet:disabled{background:#d8d6cc;border-color:#d8d6cc;color:#3d3d4a;cursor:not-allowed}"
+    },
+    {
+      "name": "Simulated / Demo / Live Labels",
+      "kind": "chip",
+      "refersTo": "label-sim",
+      "description": "Marks anything not live, on every viewport.",
+      "html": "<span class=\"ds-label ds-sim\">Simulated meter</span> <span class=\"ds-label ds-demo\">Demo booth</span> <span class=\"ds-label ds-live\">Live</span>",
+      "css": ".ds-label{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;display:inline-flex;align-items:center;gap:4px;border:2px solid;padding:2px 6px;font-size:0.75rem;font-weight:700;letter-spacing:0.025em;text-transform:uppercase}.ds-sim{border-color:#1e2a78;color:#1e2a78;background:#fff}.ds-demo{border-color:#111;color:#111;background:#fdf1cf}.ds-live{border-color:#0a7a3f;color:#0a7a3f;background:#dcf1e4}"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "card",
+      "refersTo": "stat-tile",
+      "description": "Labelled figure: label names it, value carries it.",
+      "html": "<div class=\"ds-stat\"><p class=\"ds-stat-l\">CKB spent</p><p class=\"ds-stat-v\">0.00222</p><p class=\"ds-stat-n\">cap 10 CKB</p></div>",
+      "css": ".ds-stat{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;border:2px solid #111;background:#fff;padding:10px 12px;max-width:220px}.ds-stat p{margin:0}.ds-stat-l{font-size:0.875rem;font-weight:700;color:#1e2a78;text-transform:uppercase}.ds-stat-v{font-size:1.5rem;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;color:#111}.ds-stat-n{font-size:0.875rem;color:#3d3d4a;margin-top:2px}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "top-bar",
+      "description": "Indigo shell on every screen; repeat as logo; title line-clamped to two lines.",
+      "html": "<header class=\"ds-top\"><span class=\"ds-repeat-sm\"></span><b>KioskPulse</b><span class=\"ds-top-t\">Demo solar charging booth (demo data)</span></header>",
+      "css": ".ds-top{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;display:flex;align-items:center;gap:12px;background:#1e2a78;color:#fff;padding:12px 16px}.ds-top b{font-size:1.125rem;font-weight:800;letter-spacing:-0.025em}.ds-top-t{font-size:1rem;font-weight:600;color:#e6e8f4;line-height:1.375}.ds-repeat-sm{position:relative;width:28px;height:28px;background:#f2a900;border:2px solid #111;flex-shrink:0}.ds-repeat-sm::before,.ds-repeat-sm::after{content:'';position:absolute;border-radius:9999px}.ds-repeat-sm::before{inset:18%;background:#1e2a78}.ds-repeat-sm::after{inset:36%;background:#c8321a}"
+    },
+    {
+      "name": "Selvedge Band",
+      "kind": "custom",
+      "description": "Signature: one printed repeat per interval with an inscription naming the latest paid one; solid settled, dashed open, struck cancelled.",
+      "html": "<section class=\"ds-band\"><p class=\"ds-ins\">Paid repeat 3 · 0.00047 CKB · <span class=\"ds-hash\">0x874f0e…6bb9</span> · fee 0.00000</p><ol><li><a href=\"#\"><span class=\"ds-repeat\"></span><span class=\"ds-n\">1</span></a></li><li><a href=\"#\"><span class=\"ds-repeat alt\"></span><span class=\"ds-n\">2</span></a></li><li><a href=\"#\"><span class=\"ds-repeat\"></span><span class=\"ds-n\">3</span></a></li><li><span><span class=\"ds-repeat open\"></span><span class=\"ds-n soft\">4</span></span></li><li><span><span class=\"ds-repeat cancelled\"></span><span class=\"ds-n soft\">5</span></span></li></ol></section>",
+      "css": ".ds-band{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;border-top:3px solid #111;border-bottom:3px solid #111;background:#fff;padding:8px 0}.ds-ins{margin:0;padding:0 16px 8px;font-size:0.875rem;font-weight:700;letter-spacing:0.025em;font-variant-numeric:tabular-nums}.ds-hash{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-weight:600}.ds-band ol{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0 16px}.ds-band a,.ds-band li>span{display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none}.ds-band a:focus-visible{outline:3px solid #f2a900;outline-offset:2px}.ds-n{font-size:0.75rem;font-weight:700;color:#111;font-variant-numeric:tabular-nums}.ds-n.soft{color:#3d3d4a}.ds-repeat{position:relative;display:inline-block;width:44px;height:44px;background:var(--color-marigold,#f2a900);border:2px solid var(--color-ink,#111)}.ds-repeat::before,.ds-repeat::after{content:'';position:absolute;border-radius:9999px}.ds-repeat::before{inset:18%;background:var(--color-indigo,#1e2a78)}.ds-repeat::after{inset:36%;background:var(--color-vermilion,#c8321a)}.ds-repeat.alt{background:var(--color-indigo,#1e2a78)}.ds-repeat.alt::before{background:var(--color-marigold,#f2a900)}.ds-repeat.open{background:#fff;border-style:dashed;border-color:var(--color-indigo,#1e2a78)}.ds-repeat.open::before,.ds-repeat.open::after{display:none}.ds-repeat.cancelled{background:#fff;border-color:#3d3d4a}.ds-repeat.cancelled::before{inset:50% -2px auto -2px;height:2px;border-radius:0;background:#3d3d4a;transform:rotate(-45deg)}.ds-repeat.cancelled::after{display:none}"
+    },
+    {
+      "name": "Error Banner",
+      "kind": "card",
+      "description": "A problem and what to do about it.",
+      "html": "<div class=\"ds-banner\" role=\"alert\"><p class=\"ds-banner-t\">The booth node is not reachable</p><p>Start the Fiber nodes and try again.</p></div>",
+      "css": ".ds-banner{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;border:2px solid #c8321a;background:#fbe3dd;padding:16px;color:#111}.ds-banner p{margin:4px 0 0;font-size:1rem}.ds-banner .ds-banner-t{margin:0;font-size:1.125rem;font-weight:700}"
+    },
+    {
+      "name": "Console Filter Tabs",
+      "kind": "nav",
+      "refersTo": "filter-tab-selected",
+      "description": "Square filter tabs over the operator event log.",
+      "html": "<div class=\"ds-tabs\"><button class=\"on\">All</button><button>Payments</button><button>Relay</button></div>",
+      "css": ".ds-tabs{display:flex;gap:4px}.ds-tabs button{font-family:'Segoe UI','Noto Sans',Roboto,'Helvetica Neue',Arial,system-ui,sans-serif;border:2px solid #111;background:#fff;color:#111;padding:4px 10px;font-size:0.875rem;font-weight:700;border-radius:0;cursor:pointer}.ds-tabs button:hover{background:#e6e8f4}.ds-tabs button.on{background:#1e2a78;border-color:#1e2a78;color:#fff}.ds-tabs button:focus-visible{outline:3px solid #f2a900;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Wax-Print Selvedge",
+    "overview": "Every paid interval prints one more repeat of the cloth; a session is measured out the way wax-print is sold by the yard. White cotton ground, an indigo shell and indigo figures, marigold and vermilion as the print's two inks, black ink rules. Surfaces are flat fields with square corners and 2px ink borders. The system is built for Operate mode outdoors in bright sun: high contrast, very large figures, no thin grey text, and state carried by form as well as colour.\n\nDensity is low on the customer phone (one giant Wh figure, two stat tiles, a fixed full-width action) and moderate on the booth tablet and operator console (two-column split, event log at body size so it reads on a demo video). One sans family at a fixed rem scale; tabular figures for every amount and energy value; mono only for hashes, hex and keys.\n\nStatus: this records the built direction (assigned world \"wax-print selvedge\", seed bd38488a6e3dd271); the direction decision page has not been answered by the user, so this is the current, not the confirmed, system.",
+    "keyCharacteristics": [
+      "Flat white-cotton ground, indigo shell bar on every screen.",
+      "One repeat per settled interval in the selvedge band; numbered cells link to receipt lines.",
+      "State by form: solid = settled, dashed resist outline = open or held, struck = cancelled or expired.",
+      "Square corners and 2px ink borders everywhere outside the repeat motif.",
+      "Anything simulated or demo carries a bordered uppercase label."
+    ],
+    "rules": [
+      {
+        "name": "The Two Inks Rule",
+        "body": "Marigold and vermilion appear as print inks and alarms, never as text colour on cloth or paper. Text is ink, indigo, leaf or paper.",
+        "section": "colors"
+      },
+      {
+        "name": "The Leaf Means Live Rule",
+        "body": "Green is used only for powered, live or connected states.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Figure Rule",
+        "body": "One giant figure per screen; every other number sits at title size or below.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "Every CKB, Wh and fee value is tabular; per-interval amounts and fees show a fixed 5 decimals, right-aligned in tables.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mono-For-Hex Rule",
+        "body": "Mono is only for hashes, hex, keys and machine strings; sentences around them stay sans bold (the band inscription sets only the hash in mono).",
+        "section": "typography"
+      },
+      {
+        "name": "The Ink Border Rule",
+        "body": "Separation is drawn, not lifted: a 2px ink border or a rule line, never a shadow, for anything resting on the page.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** print exactly one repeat per settled interval, numbered from 1 and linked to its receipt line.",
+      "**Do** carry state by form as well as colour: solid settled, dashed open or held, struck cancelled or expired.",
+      "**Do** keep every money and energy value tabular, with per-interval amounts and fees at a fixed 5 decimals.",
+      "**Do** label every simulated or demo element with a bordered uppercase chip, on every viewport.",
+      "**Do** use 2px ink borders and square corners for every container and control.",
+      "**Do** keep secondary text at soft ink (#3d3d4a) or darker, at 0.875rem or larger."
+    ],
+    "donts": [
+      "**Don't** use gradients, rounded containers or resting shadows; the drawer is the only shadow.",
+      "**Don't** set text in marigold or vermilion on light grounds.",
+      "**Don't** use green for anything but live, powered or connected.",
+      "**Don't** set sentences in mono; mono is for hashes, hex, keys and machine strings only.",
+      "**Don't** ease the print move; repeats land in two steps."
+    ]
+  }
+}
