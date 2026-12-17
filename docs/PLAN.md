@@ -43,12 +43,12 @@ Anyone can check a receipt line by recomputing `sha256(sha256(record||nonce)) ==
 - **Platform:** fnn runs from the official `x86_64-windows` release binary locally; the hosted demo runs the Linux binary in Docker.
 - **Testing strategy kept:** unit tests for invoice/preimage/record logic, simulated pulse load test, integration test against two live testnet nodes.
 
-## 5. Open questions (see chat; answers get recorded here)
+## 5. Decisions and open questions
 
-- Q1 Deadline: the brief's window ends **18 Dec 2026**, i.e. tomorrow. Confirm, and confirm the cut scope below.
-- Q2 Customer node: in-browser Fiber node (`@nervosnetwork/fiber-js` 0.10.1, WASM) vs a second `fnn` run by the backend ("demo customer wallet", labelled custodial).
-- Q3 Storage: SQLite via Node's built-in `node:sqlite` (zero deps) vs the brief's PostgreSQL + Redis.
-- Q4 Team name and members, hosting target for the live URL — needed for Phase 3, not blocking.
+- Q1 Deadline — **decided (17 Dec):** the user has more time than the brief's 18 Dec date. Build the full blueprint scope: MUSTs first, then the SHOULD (session termination), then extras. Physical relay stays behind the daemon's relay interface and is built only if hardware is available.
+- Q2 Customer node — **decided:** a second `fnn` run by the backend acts as a demo customer wallet, labelled custodial in UI and docs. In-browser `@nervosnetwork/fiber-js` is not in scope.
+- Q3 Storage — **decided:** SQLite via Node's built-in `node:sqlite`. No PostgreSQL or Redis.
+- Q4 Open: team name and members, hosting target for the live URL — needed for Phase 3, not blocking.
 
 ## 6. Stack (versions checked 17 Dec 2026)
 
@@ -128,7 +128,7 @@ PUBLIC_WEB_ORIGIN=http://localhost:5173
 - Server ↔ daemon messages HMAC-signed with a timestamp to stop replay; fnn RPC bound to localhost only.
 - fnn keys and passwords only in env / node data dirs, both git-ignored.
 
-## 11. Phases, compressed for the remaining time
+## 11. Phases
 
 | Phase | Session | Done when |
 |---|---|---|
@@ -138,4 +138,4 @@ PUBLIC_WEB_ORIGIN=http://localhost:5173
 
 ## Phase log
 
-- Phase 0 (17 Dec 2026): plan written, versions checked, awaiting go-ahead.
+- Phase 0 (17 Dec 2026): plan written, versions checked. Decisions: full scope, backend-run customer fnn, SQLite. Awaiting go-ahead for Phase 1.
