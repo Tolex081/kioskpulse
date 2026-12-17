@@ -1,1 +1,152 @@
 @import 'tailwindcss';
+
+/* KioskPulse world: wax-print cloth sold by the yard. White cotton ground, indigo shell and
+   figures, marigold and vermilion as the print's two inks, black ink rules. Built for outdoor
+   light: high contrast, no thin grey text, state carried by form as well as colour. */
+@theme {
+  --color-cloth: #fbfaf6;
+  --color-paper: #ffffff;
+  --color-ink: #111111;
+  --color-ink-soft: #3d3d4a;
+  --color-indigo: #1e2a78;
+  --color-indigo-deep: #141c55;
+  --color-indigo-wash: #e6e8f4;
+  --color-marigold: #f2a900;
+  --color-marigold-wash: #fdf1cf;
+  --color-vermilion: #c8321a;
+  --color-vermilion-deep: #a3260f;
+  --color-vermilion-wash: #fbe3dd;
+  --color-leaf: #0a7a3f;
+  --color-leaf-wash: #dcf1e4;
+  --color-rule: #d8d6cc;
+
+  --font-sans: 'Segoe UI', 'Noto Sans', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', 'Roboto Mono', Consolas, monospace;
+
+  /* Fixed rem scale, ratio ~1.2, one giant figure per screen. */
+  --text-figure: 5.5rem;
+  --text-figure--line-height: 1;
+  --text-figure-sm: 3.75rem;
+  --text-figure-sm--line-height: 1;
+}
+
+@layer base {
+  html {
+    background: var(--color-cloth);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--color-marigold);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 2px;
+  }
+  * {
+    scrollbar-color: var(--color-indigo) var(--color-indigo-wash);
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The print move: a repeat lands in two frames, no easing (cheap on low-end phones). */
+@keyframes print-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.print-in {
+  animation: print-in 160ms steps(2, end);
+}
+
+/* The wax-print repeat: marigold field, indigo disc, vermilion eye; every other repeat inverts. */
+.repeat {
+  position: relative;
+  display: block;
+  background: var(--color-marigold);
+  border: 2px solid var(--color-ink);
+}
+.repeat::before,
+.repeat::after {
+  content: '';
+  position: absolute;
+  border-radius: 9999px;
+}
+.repeat::before {
+  inset: 18%;
+  background: var(--color-indigo);
+}
+.repeat::after {
+  inset: 36%;
+  background: var(--color-vermilion);
+}
+.repeat[data-alt='true'] {
+  background: var(--color-indigo);
+}
+.repeat[data-alt='true']::before {
+  background: var(--color-marigold);
+}
+/* Open or held: only the resist outline is printed yet. */
+.repeat[data-state='open'],
+.repeat[data-state='received'] {
+  background: var(--color-paper);
+  border-style: dashed;
+  border-color: var(--color-indigo);
+}
+.repeat[data-state='open']::before,
+.repeat[data-state='open']::after,
+.repeat[data-state='received']::before,
+.repeat[data-state='received']::after {
+  display: none;
+}
+.repeat[data-state='received']::before {
+  display: block;
+  inset: 30%;
+  background: transparent;
+  border: 2px dashed var(--color-indigo);
+}
+/* Cancelled or expired: struck through, never billed. */
+.repeat[data-state='cancelled'],
+.repeat[data-state='expired'] {
+  background: var(--color-paper);
+  border-color: var(--color-ink-soft);
+}
+.repeat[data-state='cancelled']::before,
+.repeat[data-state='expired']::before {
+  inset: 50% -2px auto -2px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--color-ink-soft);
+  transform: rotate(-45deg);
+}
+.repeat[data-state='cancelled']::after,
+.repeat[data-state='expired']::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print-in {
+    animation: none;
+  }
+}
