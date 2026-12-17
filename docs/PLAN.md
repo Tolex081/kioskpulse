@@ -1,6 +1,6 @@
 # KioskPulse — pre-build plan (Phase 0)
 
-Status: **awaiting go-ahead**. Each build phase runs in its own Claude Code session; this file plus `CLAUDE.md` is the hand-off between them. Update the "Phase log" at the bottom when a phase ends.
+Status: Phases 0–2 done; Phase 3 (UI, hosting, submission) next. Each build phase runs in its own Claude Code session; this file plus `CLAUDE.md` is the hand-off between them. Update the "Phase log" at the bottom when a phase ends.
 
 ## 1. Product in five sentences
 
@@ -32,7 +32,15 @@ Customer node                         Kiosk backend + kiosk fnn               Io
                                ◄───   receipt: [record_i, nonce_i, preimage_i, payment_hash_i]
 ```
 
-Anyone can check a receipt line by recomputing `sha256(sha256(record||nonce)) == payment_hash`. Fiber v0.10.1 exposes `custom_records` on the **payer's** `send_payment`/`get_payment` result, not on the receiver's `get_invoice`; the preimage commitment is what makes the kiosk side verifiable.
+Anyone can check a receipt line by recomputing `sha256(sha256(record||nonce)) == payment_hash`.
+
+**As built in Phase 2 (`apps/server/src/sessions/service.ts`):**
+- **Prepaid intervals.** At the start of interval *i* the (simulated) meter reads the present power draw and allots the energy that load uses over the interval; that amount is invoiced, and the relay powers the outlet for the interval only once the invoice is settled. The next invoice goes out `min(interval/2, 2 s)` before the paid window ends, so the relay stays on without gaps while payments keep coming.
+- **Record v1** (`billing/records.ts`), 33 bytes big-endian, custom record type `0x4b50`: `version u8 (=1) | session_id 16 (UUID) | seq u32 | energy_mwh u32 | ts_ms u64`. Integers only (milli-Wh), so the bytes are exact.
+- **Price** = `ceil(energy_mwh × tariff_shannons_per_wh / 1000)` shannons.
+- **Late or failed payment:** if the customer's payment is not held within `PAYMENT_GRACE_SECONDS`, or `send_payment` fails, the kiosk cancels the invoice (`cancel_invoice`), sends relay OFF and ends the session as `failed`. The daemon also switches off by itself 1.5 s after `paid_until` if no newer settled interval extends it, so the relay never runs unpaid even if the server link is down.
+- **Stop** cancels any interval not yet settled (its energy was not delivered, so the held funds go back to the customer). Settled intervals are final; the receipt lists them, plus the not-billed ones by hash and status only (their nonce and preimage are never disclosed).
+- **After settle**, the kiosk asks the payer's node (`get_payment`) whether it is `Success` with the same preimage and the same record in `custom_records`, and stores `payer_confirmed` and the routing fee per line. Fiber v0.10.1 exposes `custom_records` on the **payer's** `send_payment`/`get_payment` result, not on the receiver's `get_invoice`; the preimage commitment is what makes the kiosk side verifiable.
 
 ### 3a. custom_records: where they are visible (Phase 1 findings)
 
@@ -99,13 +107,15 @@ kioskpulse/
     server/                     # Fastify API (kiosk backend)
       src/fiber/rpc.ts          # typed JSON-RPC client, zod-validated responses
       src/billing/{meter.ts,interval.ts,preimage.ts,records.ts}
-      src/sessions/{routes.ts,service.ts}
-      src/db/{schema.sql,repo.ts}
+      src/sessions/{routes.ts,service.ts,receipt.ts,events.ts}
+      src/db/{schema.sql,repo.ts,seed.ts}
       src/security/{rateLimit.ts,hmac.ts}
-    daemon/                     # IoT service daemon: watches invoices, drives relay
-      src/{relay.ts,watcher.ts}
+      src/iot/hub.ts            # server side of the signed daemon link
+    daemon/                     # IoT service daemon: signed relay commands, drives the relay
+      src/{relay.ts,controller.ts,watcher.ts,daemon.ts,index.ts}
   scripts/
     pulse-load.ts               # simulated meter / load test
+    try-session.ts  verify-receipt.ts  lib/receipt-verify.ts
     node-setup/                 # fnn download, config, key init (Windows + Linux)
   infra/
     docker-compose.yml          # fnn (kiosk) [+ fnn customer] + server for hosting
@@ -116,11 +126,14 @@ kioskpulse/
 
 ## 8. Data model (SQLite)
 
-- `kiosk(id, name, kind, fiber_pubkey, tariff_shannons_per_wh, interval_s, max_session_shannons, is_demo)`
-- `session(id, kiosk_id, customer_pubkey, channel_id, status[pending|active|stopped|failed], cap_shannons, started_at, stopped_at, total_wh, total_shannons)`
-- `interval_invoice(id, session_id, seq, payment_hash, record_hex, nonce_hex, preimage_hex, amount_shannons, status[open|received|settled|cancelled|expired], created_at, settled_at)`
-- `event_log(id, session_id, type, payload_json, at)` — activity log and console overlay feed
-- Live state (active channel, current seq, relay on/off) kept in memory in the server with a snapshot in SQLite; Redis only if Q3 = Postgres+Redis.
+As built in Phase 2 (`apps/server/src/db/schema.sql`; amounts in shannons, energy in integer milli-Wh, times in unix ms):
+
+- `kiosk(id, name, kind, fiber_pubkey, tariff_shannons_per_wh, rated_power_w, interval_s, max_session_shannons, is_demo)` — `rated_power_w` is the load the simulated meter draws around.
+- `session(id, kiosk_id, customer_pubkey, channel_id, status[pending|active|stopped|failed], stop_reason, cap_shannons, started_at, stopped_at, total_mwh, total_shannons)` — `pending` until the first interval settles; totals count settled intervals only.
+- `interval_invoice(id, session_id, seq, payment_hash, invoice_address, record_hex, nonce_hex, preimage_hex, energy_mwh, amount_shannons, status[open|received|settled|cancelled|expired], fee_shannons, payer_confirmed, created_at, settled_at)`
+- `event_log(id, session_id, type, payload_json, at)` — activity log and console overlay feed, streamed at `GET /api/events` (SSE).
+- Live state (running sessions, current seq, paid window) is in memory in the server; everything that matters for billing is written to SQLite at each step. On boot, sessions a previous process left running are failed (`server_restarted`) and their open invoices cancelled.
+- Seed: one demo kiosk `demo-solar-booth-1` ("Demo solar charging booth (demo data)", `is_demo = 1`): 30 W rated, 0.01 CKB per Wh, 5 s intervals, 10 CKB cap per session. One 5 s interval ≈ 42 mWh ≈ 0.0004 CKB.
 
 ## 9. Environment variables (`.env.example`, no real values committed)
 
@@ -137,16 +150,29 @@ INVOICE_RATE_LIMIT_PER_MIN=30
 PUBLIC_WEB_ORIGIN=http://localhost:5173
 SERVER_HOST=127.0.0.1                            # added in Phase 1
 SERVER_PORT=3000                                 # added in Phase 1
+PAYMENT_GRACE_SECONDS=15                         # added in Phase 2: time to get a payment held
+FIBER_CURRENCY=Fibt                              # added in Phase 2: testnet invoices
+DAEMON_SERVER_URL=http://127.0.0.1:3000          # added in Phase 2: daemon → server
+DAEMON_KIOSK_ID=demo-solar-booth-1               # added in Phase 2: kiosk the daemon's relay belongs to
 ```
+
+`DAEMON_HMAC_SECRET` is required (32+ characters); the server refuses to start without it. Relative `DATABASE_PATH` resolves from the repo root.
 
 `npm run nodes:init` creates `.env` from `.env.example` and fills `FIBER_SECRET_KEY_PASSWORD` and `DAEMON_HMAC_SECRET` with random values.
 
-## 10. Security points (from the blueprint, all to be implemented)
+## 10. Security points (from the blueprint)
 
 - Rate-limit invoice creation per session and per IP (`INVOICE_RATE_LIMIT_PER_MIN`).
 - Channel funding and per-session spend capped (`SESSION_MAX_SHANNONS`); server refuses invoices past the cap.
 - Server ↔ daemon messages HMAC-signed with a timestamp to stop replay; fnn RPC bound to localhost only.
 - fnn keys and passwords only in env / node data dirs, both git-ignored.
+
+Status after Phase 2: all four are implemented.
+- Invoice rate limit: sliding window, `INVOICE_RATE_LIMIT_PER_MIN` per session **and** per client IP (`security/rateLimit.ts`); a session that hits it stops (`rate_limited`). Session starts are also limited to 10 per IP per minute (HTTP 429 with `Retry-After`).
+- Spend: before every invoice the server refuses (and stops the session cleanly) if `spent + amount` would pass the session cap (`min(kiosk.max_session_shannons, SESSION_MAX_SHANNONS, requested capShannons)`) or `amount` exceeds the payer's channel `local_balance − offered_tlc_balance` read live from `list_channels`.
+- Server ↔ daemon: every message is `{id, ts, body, sig = HMAC-SHA256(secret, id.ts.body)}`; the receiver refuses a bad signature, a timestamp off by more than 30 s, and any id it has already seen (`security/hmac.ts`). The daemon's subscribe request is signed too (headers `x-kp-id/ts/sig`).
+- zod on every route (params, body, query; unknown body keys refused) and on every fnn RPC response; fnn RPC URLs must be localhost (config refuses others). Nonce and preimage of an unsettled interval are never returned by the API.
+- Known gap: the session id (random UUID v4) is the only credential for stop/receipt. Fine for the demo; a per-customer token belongs with real customer accounts.
 
 ## 11. Phases
 
@@ -165,3 +191,11 @@ SERVER_PORT=3000                                 # added in Phase 1
   - **Funded and live (17 Dec, 10:25):** both nodes funded from the faucet (10,000 CKB each). `npm run channel:open` connected customer→kiosk over localhost and opened a 500 CKB channel that was ChannelReady in about 90 s (`0x804e29cd78b3e7639e9c5b44a2ade30bb9d7d27155b189007f706d86512bd193`, customer 400 CKB spendable). `npm run spike:custom-records` ran the full hold-invoice loop twice (Success / Paid, fee 0). Findings are in section 3a: custom_records are visible only to the payer. `npm test`: 43 pass, 1 skipped (no `shutdown_channel` fixture yet, since the channel is kept open for Phase 2).
   - **Left for Phase 2:** record format and interval loop, SQLite, session cap from `local_balance`, rate limits, HMAC daemon link, `shutdown_channel` (record its fixture when first used). The faucet only registers a claim once the page shows it in its Claims list; the first claims silently never registered.
   - Notes: repo branch is `master` (no `main` exists). `.gitattributes` keeps `*.sh` LF. For Docker hosting, fnn RPC must stay reachable only over localhost (same container or shared network namespace). The server's config refuses non-localhost fnn RPC URLs.
+- Phase 2 (17 Dec 2026), core payment integration.
+  - **Works now (live on testnet):** a real session runs start → N interval-based hold invoices → stop against the two fnn v0.10.1 nodes over channel `0x804e29cd…bd193`. Each interval: simulated meter → 33-byte record → `preimage = sha256(record || nonce)` → kiosk `new_invoice(payment_hash, hash_algorithm sha256)` → customer `send_payment` with the record in `custom_records` (0x4b50) → kiosk sees `Received` → `settle_invoice` → payer `get_payment` confirms `Success`, same preimage, same record. One interval takes ~0.4 s from invoice to settle; fee 0 on the direct channel. The IoT daemon (separate process, `npm run dev:daemon`) gets HMAC-signed relay commands over SSE and switches the **simulated** relay ON at the first settled interval and OFF on stop, cap, failure, or a lapsed paid window, and reports each change back signed. Receipts verify three ways: the server's own check, an independent checker with no shared code (`scripts/lib/receipt-verify.ts`), and against the payer node (`--payer`). Checked by hand with `sha256sum` too.
+  - Built: SQLite storage via `node:sqlite` (`apps/server/src/db/`, demo kiosk seeded and labelled demo); billing core (`billing/`: record, preimage + verifier, simulated meter, pricing, spend checks); interval loop and routes (`sessions/`): `GET /api/kiosks`, `POST /api/sessions`, `GET /api/sessions[/:id]`, `POST /api/sessions/:id/stop`, `GET /api/sessions/:id/receipt`, `GET /api/events` (SSE activity log, `?sessionId=&after=`), `GET /api/daemon/stream` + `POST /api/daemon/report` (signed daemon link); security per §10; `apps/daemon/` (relay interface, simulated relay, controller with paid-window watchdog, signed SSE link); `scripts/pulse-load.ts`, `try-session.ts`, `verify-receipt.ts`.
+  - Tested: `npm test` 102 pass, 1 skipped (`shutdown_channel`, still not run). Unit tests cover record/preimage/verifier/meter/pricing/caps, rate limiter, HMAC (tamper, stale, replay), repo, the loop against a fake Fiber pair (success, failed and late payment, stop mid-interval, cap, channel balance, rate limit, restart recovery), routes (validation, 404, 429, signed reports), the daemon (watchdog, ordering, SSE parsing, forged/stale/replayed commands, a full HTTP round trip). `live.integration.test.ts` runs a 3-interval session on the real nodes (2 s intervals, 0.1 CKB test cap) and checks invoices `Paid` + sha256 on the kiosk, payments `Success` with record and preimage on the customer, relay on/off through the daemon; it skips when the nodes or channel are missing. Load test: 10,000 pulses in 2.5 s (~3,900/s in-memory DB, ~580/s file-backed, p99 0.5 ms), 0 errors, every tampered record caught.
+  - **How to try:** nodes running (`npm run nodes:status`), then `npm run dev:server`, `npm run dev:daemon`, and `npm run session:try -- --intervals 3`; check the receipt with `npm run receipt:verify -- <session-id> --payer`. Raw API: `curl -X POST localhost:3000/api/sessions -H 'content-type: application/json' -d '{"kioskId":"demo-solar-booth-1"}'`, then `POST /api/sessions/<id>/stop` and `GET /api/sessions/<id>/receipt`; watch `curl -N localhost:3000/api/events`. `npm run load:pulse` for the load test.
+  - **Channel after Phase 2:** customer spendable 399.9745 CKB (from 399.98; Phase 2's live runs spent ~0.0055 CKB in total). A demo minute costs ~0.005 CKB at the demo tariff.
+  - **Left for Phase 3:** the web UI (start/stop, live meter, receipt view, operator console on `/api/events`), hosting (server + daemon + fnn in Docker, fnn RPC kept on localhost), docs. Optional later: physical USB/GPIO relay behind `apps/daemon/src/relay.ts`, a per-customer session token (today the session UUID is the only credential), `shutdown_channel` from the UI (record its fixture when first used; do not close the demo channel before the video).
+  - Notes: `.env` needs no new keys (new ones have defaults). WAL with `synchronous = NORMAL`, because a full fsync on Windows cost 60–120 ms per write. A server restart (including `node --watch` reloads) ends any running session as `failed / server_restarted` and cancels its open invoice.

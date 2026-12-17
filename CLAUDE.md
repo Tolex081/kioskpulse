@@ -10,12 +10,14 @@ fnn v0.10.1 (JSON-RPC :8227) · Node 26 · TypeScript strict · Fastify 5 + zod 
 ## Commands
 Keep current. Node 26 runs the `.ts` files directly (type stripping): no build step for server/scripts.
 - install: `npm install`
-- run: `npm run dev:server` (API on 127.0.0.1:3000) and `npm run dev:web` (Vite on :5173, proxies `/api`)
-- test: `npm test` (Vitest, all workspaces + scripts)
+- run: `npm run dev:server` (API on 127.0.0.1:3000) · `npm run dev:daemon` (IoT daemon, SIMULATED relay) · `npm run dev:web` (Vite on :5173, proxies `/api`)
+- test: `npm test` (Vitest, all workspaces + scripts; includes a LIVE testnet session test that skips when the nodes are down)
 - lint/typecheck: `npm run typecheck` (tsc 7, strict; no separate linter yet)
 - build web: `npm run build`
 - Fiber nodes: `npm run nodes:download` (Windows) · `nodes:init` · `nodes:start` · `nodes:status` · `nodes:stop` — see `scripts/node-setup/README.md`
 - channel + spike: `npm run channel:open` · `npm run spike:custom-records`
+- real session via the API: `npm run session:try -- --intervals 3` · check a receipt: `npm run receipt:verify -- <session-id> --payer`
+- load test (billing core, simulated meter): `npm run load:pulse -- --streams 50 --pulses 200`
 - Imports between TS files use the `.ts` extension; only erasable TS syntax (no enums, no parameter properties).
 
 ## Rules
