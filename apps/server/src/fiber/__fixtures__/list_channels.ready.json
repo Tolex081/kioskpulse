@@ -1,0 +1,46 @@
+{
+  "recorded_at": "2026-12-17T09:24:41.858Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 27,
+    "method": "list_channels",
+    "params": [
+      {
+        "pubkey": "027979de1ce5e5f7a2d7e23c4b6497c1e5bcb0533d34d775c1c6c96fbfe28d5d21"
+      }
+    ]
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 27,
+    "result": {
+      "channels": [
+        {
+          "channel_id": "0x804e29cd78b3e7639e9c5b44a2ade30bb9d7d27155b189007f706d86512bd193",
+          "is_public": true,
+          "is_acceptor": false,
+          "is_one_way": false,
+          "channel_outpoint": "0x9bcb37289e03815e6131974c441fd5623260e37abfaabb5c2b681ecaa3fea62c00000000",
+          "pubkey": "027979de1ce5e5f7a2d7e23c4b6497c1e5bcb0533d34d775c1c6c96fbfe28d5d21",
+          "funding_udt_type_script": null,
+          "state": {
+            "state_name": "ChannelReady"
+          },
+          "local_balance": "0x9502f9000",
+          "offered_tlc_balance": "0x0",
+          "remote_balance": "0x0",
+          "received_tlc_balance": "0x0",
+          "pending_tlcs": [],
+          "latest_commitment_transaction_hash": "0xf5c0ac9013d16baeb70a68a9cb2cde43726f28c4a6b1755a2d33c66b0aea559a",
+          "created_at": "0x1a283500e50",
+          "enabled": true,
+          "tlc_expiry_delta": "0xdbba00",
+          "tlc_fee_proportional_millionths": "0x3e8",
+          "shutdown_transaction_hash": null,
+          "failure_detail": null
+        }
+      ]
+    }
+  }
+}

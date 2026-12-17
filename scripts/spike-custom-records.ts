@@ -25,10 +25,15 @@ const rec = createRecorder();
 const kiosk = createFiberRpc({ url: rpcUrl(kioskNode), fetch: rec.fetch });
 const customer = createFiberRpc({ url: rpcUrl(customerNode), fetch: rec.fetch });
 
-/** Does the raw JSON of a recorded response mention custom records anywhere? */
+/**
+ * Does a recorded raw response carry custom records? `key`: the result object has a
+ * `custom_records` field (checked on the result's own keys, not free text such as an
+ * invoice description); `value`: the record bytes appear anywhere in the response.
+ */
 function rawMentionsRecord(call: RecordedCall | undefined, recordHex: string): { key: boolean; value: boolean } {
-  const text = JSON.stringify(call?.response ?? null);
-  return { key: /custom_record/i.test(text), value: text.includes(recordHex.slice(2)) };
+  const result = (call?.response as { result?: unknown } | undefined)?.result;
+  const key = typeof result === 'object' && result !== null && 'custom_records' in result;
+  return { key, value: JSON.stringify(call?.response ?? null).includes(recordHex.slice(2)) };
 }
 const lastCall = (method: string, url: string) => rec.calls.findLast((c) => c.method === method && c.url === url);
 
@@ -73,7 +78,7 @@ console.log(`hash     ${paymentHash}`);
 const created = await kiosk.newInvoice({
   amount: AMOUNT,
   currency: 'Fibt',
-  description: 'kioskpulse phase1 custom_records spike',
+  description: 'kioskpulse phase1 spike',
   paymentHash,
   expiry: 600n,
   hashAlgorithm: 'sha256',

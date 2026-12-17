@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-12-17T09:25:08.437Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "method": "get_payment",
+    "params": [
+      {
+        "payment_hash": "0xca60fec7e8dfec26622c74634d23c4047698dbe380ba3829cabe68302211ed97"
+      }
+    ]
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 6,
+    "result": {
+      "payment_hash": "0xca60fec7e8dfec26622c74634d23c4047698dbe380ba3829cabe68302211ed97",
+      "payment_preimage": "0xa72ccee6387ff24823e05b778fdeafd3d497bcf31b56fe328f01bc9ef52fb557",
+      "status": "Success",
+      "created_at": "0x1a28351d29e",
+      "last_updated_at": "0x1a28351d4d4",
+      "failed_error": null,
+      "fee": "0x0",
+      "custom_records": {
+        "0x4b50": "0x7b2276223a312c2273657373696f6e223a227068617365312d7370696b65222c22736571223a302c227768223a22302e303130222c227473223a22323032362d31322d31375430393a32353a30372e3334355a227d"
+      }
+    }
+  }
+}

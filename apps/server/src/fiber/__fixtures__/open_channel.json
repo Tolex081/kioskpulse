@@ -1,0 +1,22 @@
+{
+  "recorded_at": "2026-12-17T09:23:11.562Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "method": "open_channel",
+    "params": [
+      {
+        "pubkey": "027979de1ce5e5f7a2d7e23c4b6497c1e5bcb0533d34d775c1c6c96fbfe28d5d21",
+        "funding_amount": "0xba43b7400"
+      }
+    ]
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 7,
+    "result": {
+      "temporary_channel_id": "0x4c5636012097a985159395ce091183ee6ebc1e54b62f924d944883cd307c71e0"
+    }
+  }
+}

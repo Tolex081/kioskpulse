@@ -1,0 +1,34 @@
+{
+  "recorded_at": "2026-12-17T09:25:07.365Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "send_payment",
+    "params": [
+      {
+        "invoice": "fibt10000001peseucdphcxgfw0pnm6vkcxn47qsfpms7w0r3v9krwef6asra3xtjn7zra5zca5wu23dwt7lht387a88x3yasp4pc5kaesje3yk8vqk9fggzt63n0pglm3x0526mjsckfgpzvhsh2jdqx2z68xjc5uwy398hg9udqsk7e950g5nt7qqrfaessvlycgwfqd095cqt6hzsck2sxlu5sh67gg004avze6plgzp0ekunswxxllr44umvtym6cg0uruzuq7g77prhlkn92hjk38w5qpp7wp9vwnv85wj6mpan328uhg77kpfxynp9wn60tlsam5749th9eccct0dl2c5n3ktqhesjfwqu6zqf7qhgqfc6ka5",
+        "timeout": "0x3c",
+        "custom_records": {
+          "0x4b50": "0x7b2276223a312c2273657373696f6e223a227068617365312d7370696b65222c22736571223a302c227768223a22302e303130222c227473223a22323032362d31322d31375430393a32353a30372e3334355a227d"
+        }
+      }
+    ]
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+      "payment_hash": "0xca60fec7e8dfec26622c74634d23c4047698dbe380ba3829cabe68302211ed97",
+      "payment_preimage": null,
+      "status": "Created",
+      "created_at": "0x1a28351d29e",
+      "last_updated_at": "0x1a28351d29e",
+      "failed_error": null,
+      "fee": "0x0",
+      "custom_records": {
+        "0x4b50": "0x7b2276223a312c2273657373696f6e223a227068617365312d7370696b65222c22736571223a302c227768223a22302e303130222c227473223a22323032362d31322d31375430393a32353a30372e3334355a227d"
+      }
+    }
+  }
+}

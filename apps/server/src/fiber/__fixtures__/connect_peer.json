@@ -1,0 +1,20 @@
+{
+  "recorded_at": "2026-12-17T09:23:10.528Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "connect_peer",
+    "params": [
+      {
+        "address": "/ip4/127.0.0.1/tcp/8228/p2p/QmRu8oKsAZatn4uEmkA9BR5LtERtzhkKEZ4bZzsJ4Ke9wH",
+        "save": true
+      }
+    ]
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": null
+  }
+}

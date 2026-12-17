@@ -1,0 +1,48 @@
+{
+  "recorded_at": "2026-12-17T09:25:07.889Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "method": "get_invoice",
+    "params": [
+      {
+        "payment_hash": "0xca60fec7e8dfec26622c74634d23c4047698dbe380ba3829cabe68302211ed97"
+      }
+    ]
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+      "invoice_address": "fibt10000001peseucdphcxgfw0pnm6vkcxn47qsfpms7w0r3v9krwef6asra3xtjn7zra5zca5wu23dwt7lht387a88x3yasp4pc5kaesje3yk8vqk9fggzt63n0pglm3x0526mjsckfgpzvhsh2jdqx2z68xjc5uwy398hg9udqsk7e950g5nt7qqrfaessvlycgwfqd095cqt6hzsck2sxlu5sh67gg004avze6plgzp0ekunswxxllr44umvtym6cg0uruzuq7g77prhlkn92hjk38w5qpp7wp9vwnv85wj6mpan328uhg77kpfxynp9wn60tlsam5749th9eccct0dl2c5n3ktqhesjfwqu6zqf7qhgqfc6ka5",
+      "invoice": {
+        "currency": "Fibt",
+        "amount": "0xf4240",
+        "signature": "1e081e1e0103171f1613050a17121611070e140001011e0e01050c0e130c07140e121a1b011d13110a071c17081e1e16010906041301050e131a0f0b1f101d1b141e15050b1705191818180b0f0d1f0a18141311160b0017191012090e001c1a0200091e00170800",
+        "data": {
+          "timestamp": "0x1a28351d297",
+          "payment_hash": "0xca60fec7e8dfec26622c74634d23c4047698dbe380ba3829cabe68302211ed97",
+          "attrs": [
+            {
+              "description": "kioskpulse phase1 spike"
+            },
+            {
+              "expiry_time": "0x258"
+            },
+            {
+              "final_htlc_minimum_expiry_delta": "0x927c00"
+            },
+            {
+              "hash_algorithm": "sha256"
+            },
+            {
+              "payee_public_key": "027979de1ce5e5f7a2d7e23c4b6497c1e5bcb0533d34d775c1c6c96fbfe28d5d21"
+            }
+          ]
+        }
+      },
+      "status": "Received"
+    }
+  }
+}
