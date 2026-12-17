@@ -96,7 +96,7 @@ Live session state (current interval, paid window) is in server memory; everythi
 
 ## 7. Tests
 
-`npm test` runs 116 tests in 15 files: 115 pass, 1 is skipped (`shutdown_channel`, never run on the demo channel):
+`npm test` runs 117 tests in 15 files: 116 pass, 1 is skipped (`shutdown_channel`, never run on the demo channel):
 
 - billing core: record encode/decode, preimage commitment and verifier, simulated meter, pricing, spend checks;
 - Fiber RPC client against fixtures recorded from the live nodes; peer-id derivation; CKB address encoding;
