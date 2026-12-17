@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS session (
   started_at       INTEGER NOT NULL,                    -- unix ms
   stopped_at       INTEGER,
   total_mwh        INTEGER NOT NULL DEFAULT 0,          -- settled intervals only
-  total_shannons   INTEGER NOT NULL DEFAULT 0           -- settled intervals only
+  total_shannons   INTEGER NOT NULL DEFAULT 0,          -- settled intervals only
+  stop_token_hash  TEXT                                 -- sha256 of the customer's stop token (Phase 3)
 );
 CREATE INDEX IF NOT EXISTS session_kiosk_status ON session(kiosk_id, status);
 

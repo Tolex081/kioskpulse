@@ -12,7 +12,13 @@ const config = loadConfig();
 const kioskRpc = createFiberRpc({ url: config.KIOSK_FNN_RPC_URL, timeoutMs: 5_000 });
 const customerRpc = createFiberRpc({ url: config.CUSTOMER_FNN_RPC_URL, timeoutMs: 5_000 });
 const services = createServices(kioskRpc, customerRpc, config);
-const app = buildApp({ kioskRpc, customerRpc, services, logger: true });
+const app = buildApp({
+  kioskRpc,
+  customerRpc,
+  services,
+  logger: true,
+  ...(config.TRUST_PROXY === 'loopback' ? { trustProxy: 'loopback' as const } : {}),
+});
 
 const recovered = await services.sessions.recover().catch((err: unknown) => {
   app.log.warn({ err }, 'could not recover sessions left by a previous run');

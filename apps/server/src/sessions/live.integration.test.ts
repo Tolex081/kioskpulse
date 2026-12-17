@@ -92,7 +92,7 @@ describe.skipIf(channelId === null)('LIVE testnet session (fnn kiosk + customer 
       await until(`${INTERVALS} settled intervals`, () => settledCount() >= INTERVALS);
       expect(relay.state()).toBe('on');
 
-      const stopped = await app.inject({ method: 'POST', url: `/api/sessions/${id}/stop` });
+      const stopped = await app.inject({ method: 'POST', url: `/api/sessions/${id}/stop`, headers: { 'x-stop-token': started.json().stopToken } });
       expect(stopped.json()).toMatchObject({ status: 'stopped', stopReason: 'customer_stop', running: false });
       await until('relay off', () => relay.state() === 'off', 5_000);
       const relayReports = () => services.repo.listEvents({ sessionId: id }).filter((e) => e.type === 'relay.changed');

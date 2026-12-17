@@ -19,6 +19,7 @@ interface SetupOptions {
   localBalance?: bigint;
   invoicesPerMin?: number;
   graceMs?: number;
+  maxSessionMs?: number;
 }
 
 function setup(o: SetupOptions = {}) {
@@ -51,6 +52,7 @@ function setup(o: SetupOptions = {}) {
     paymentGraceMs: o.graceMs ?? 2_000,
     meterFor: () => createSimulatedMeter({ ratedPowerW: 30, random: () => 0.5 }),
     pollMs: 5,
+    ...(o.maxSessionMs !== undefined ? { maxSessionMs: o.maxSessionMs } : {}),
   });
   const types = (id: string) => repo.listEvents({ sessionId: id }).map((e) => e.type);
   return { fiber, repo, sessions, commands, types };
@@ -95,6 +97,21 @@ describe('session interval loop', () => {
     expect(receipt.final).toBe(true);
     expect(receipt.verification).toMatchObject({ allLinesVerify: true, allPayerConfirmed: true });
     expect(receipt.lines[0]!.record).toMatchObject({ sessionId: session.id, seq: 0, energyMwh: 8 });
+  });
+
+  it('stops by itself at the time limit, after the last paid interval runs out', async () => {
+    const s = setup({ maxSessionMs: 1_500 });
+    const session = await start(s);
+    expect(session.stopToken).toMatch(/^[A-Za-z0-9_-]{32}$/);
+    expect(s.sessions.checkStopToken(session.id, session.stopToken)).toBe(true);
+    expect(s.sessions.checkStopToken(session.id, 'x'.repeat(32))).toBe(false);
+    await waitFor(finished(s, session.id), 8_000);
+    const done = s.repo.getSession(session.id)!;
+    expect(done).toMatchObject({ status: 'stopped', stop_reason: 'time_limit' });
+    expect(s.repo.listIntervals(session.id).every((i) => i.status === 'settled')).toBe(true);
+    const lastOn = s.commands.filter((c) => c.state === 'on').at(-1)!;
+    expect(done.stopped_at!).toBeGreaterThanOrEqual(lastOn.paidUntil! - 50);
+    expect(s.commands.at(-1)).toMatchObject({ state: 'off', reason: 'time_limit' });
   });
 
   it('cancels the open invoice when stop arrives before settlement', async () => {

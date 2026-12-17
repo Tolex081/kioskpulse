@@ -19,10 +19,11 @@ const customer = createFiberRpc({ url: process.env.CUSTOMER_FNN_RPC_URL ?? 'http
 const CKB = 100_000_000n;
 const ckb = (s: bigint) => `${s / CKB}.${(s % CKB).toString().padStart(8, '0')} CKB`;
 
-async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function api<T>(method: 'GET' | 'POST', path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const res = await fetch(`${server}${path}`, {
     method,
-    ...(body !== undefined ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
+    headers: { ...headers, ...(body !== undefined ? { 'content-type': 'application/json' } : {}) },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const json = (await res.json()) as T & { error?: string; message?: string };
   if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status} ${json.error ?? ''} ${json.message ?? ''}`);
@@ -42,9 +43,9 @@ interface SessionView {
 }
 
 const before = await spendable();
-const started = await api<SessionView>('POST', '/api/sessions', { kioskId: values.kiosk });
+const started = await api<SessionView & { stopToken: string }>('POST', '/api/sessions', { kioskId: values.kiosk });
 console.log(`started session ${started.id}`);
-let view = started;
+let view: SessionView = started;
 const deadline = Date.now() + 30_000 + wanted * 10_000;
 while (view.intervals.filter((i) => i.status === 'settled').length < wanted) {
   if (Date.now() > deadline) throw new Error('timed out waiting for settled intervals');
@@ -52,7 +53,7 @@ while (view.intervals.filter((i) => i.status === 'settled').length < wanted) {
   view = await api<SessionView>('GET', `/api/sessions/${started.id}`);
   if (view.status === 'stopped' || view.status === 'failed') throw new Error(`session ended early: ${view.stopReason}`);
 }
-view = await api<SessionView>('POST', `/api/sessions/${started.id}/stop`);
+view = await api<SessionView>('POST', `/api/sessions/${started.id}/stop`, undefined, { 'x-stop-token': started.stopToken });
 console.log(`stopped: ${view.status} (${view.stopReason}); intervals ${view.intervals.map((i) => `${i.seq}:${i.status}`).join(' ')}`);
 
 const receipt = receiptSchema.parse(await api('GET', `/api/sessions/${started.id}/receipt`));

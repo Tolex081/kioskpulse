@@ -45,7 +45,8 @@ describe('session routes', () => {
     current = setup();
     const started = await current.app.inject({ method: 'POST', url: '/api/sessions', payload: { kioskId: DEMO_KIOSK_ID, capShannons: '500000' } });
     expect(started.statusCode).toBe(201);
-    const { id, capShannons } = started.json();
+    const { id, capShannons, stopToken } = started.json();
+    expect(stopToken).toMatch(/^[A-Za-z0-9_-]{32}$/);
     expect(capShannons).toBe('500000');
 
     const busy = await current.app.inject({ method: 'POST', url: '/api/sessions', payload: { kioskId: DEMO_KIOSK_ID } });
@@ -56,8 +57,17 @@ describe('session routes', () => {
     expect(got.json()).toMatchObject({ id, running: true });
     // An unsettled interval never exposes its preimage or nonce.
     for (const i of got.json().intervals) expect(i.preimageHex).toBeNull();
+    // The stop token is only handed out once and never shown again.
+    expect(got.json().stopToken).toBeUndefined();
 
-    const stopped = await current.app.inject({ method: 'POST', url: `/api/sessions/${id}/stop` });
+    // Without the token, or with someone else's, nobody can stop the session.
+    const noToken = await current.app.inject({ method: 'POST', url: `/api/sessions/${id}/stop` });
+    expect(noToken.statusCode).toBe(403);
+    const wrong = await current.app.inject({ method: 'POST', url: `/api/sessions/${id}/stop`, headers: { 'x-stop-token': 'A'.repeat(32) } });
+    expect(wrong.statusCode).toBe(403);
+    expect((await current.app.inject({ method: 'GET', url: `/api/sessions/${id}` })).json().running).toBe(true);
+
+    const stopped = await current.app.inject({ method: 'POST', url: `/api/sessions/${id}/stop`, headers: { 'x-stop-token': stopToken } });
     expect(stopped.json()).toMatchObject({ status: 'stopped', running: false });
     const receipt = await current.app.inject({ method: 'GET', url: `/api/sessions/${id}/receipt` });
     expect(receipt.statusCode).toBe(200);
@@ -121,5 +131,34 @@ describe('session routes', () => {
     current = setup();
     const res = await current.app.inject({ method: 'GET', url: '/api/daemon/stream' });
     expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('kiosk status and event tail', () => {
+  it('reports the live nodes, channel, cap and running session for the kiosk screen', async () => {
+    current = setup();
+    const before = await current.app.inject({ method: 'GET', url: `/api/kiosks/${DEMO_KIOSK_ID}/status` });
+    expect(before.statusCode).toBe(200);
+    const s = before.json();
+    expect(s.kiosk).toMatchObject({ id: DEMO_KIOSK_ID, isDemo: true });
+    expect(s.kioskNode.reachable).toBe(true);
+    expect(s.customerWallet).toMatchObject({ kind: 'demo custodial (backend-run fnn)', reachable: true });
+    expect(s.channel).toMatchObject({ state: 'ChannelReady', ready: true });
+    expect(BigInt(s.channel.spendableShannons)).toBeGreaterThan(0n);
+    expect(s.sessionCapShannons).toBe('1000000000');
+    expect(s.activeSession).toBeNull();
+
+    const started = (await current.app.inject({ method: 'POST', url: '/api/sessions', payload: { kioskId: DEMO_KIOSK_ID } })).json();
+    const during = (await current.app.inject({ method: 'GET', url: `/api/kiosks/${DEMO_KIOSK_ID}/status` })).json();
+    expect(during.activeSession).toMatchObject({ id: started.id });
+    expect(during.activeSession.stopToken).toBeUndefined();
+    expect((await current.app.inject({ method: 'GET', url: '/api/kiosks/no-such-kiosk/status' })).statusCode).toBe(404);
+  });
+
+  it('replays only the newest events when no position is given', async () => {
+    current = setup();
+    for (let i = 0; i < 5; i++) current.services.events.log(null, 'test.event', { i });
+    const recent = current.services.repo.listRecentEvents(2);
+    expect(recent.map((e) => (e.payload as { i: number }).i)).toEqual([3, 4]);
   });
 });

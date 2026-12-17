@@ -25,6 +25,8 @@ export interface AppDeps {
   kioskRpc: FiberRpc;
   customerRpc: FiberRpc;
   logger?: boolean;
+  /** "loopback": trust X-Forwarded-For from a proxy on 127.0.0.1/::1 (see TRUST_PROXY). */
+  trustProxy?: 'loopback';
   /** Billing, sessions and the daemon link. Without it only health and node status are served. */
   services?: AppServices;
 }
@@ -33,6 +35,7 @@ export type ServiceOptions = Pick<
   Config,
   'DATABASE_PATH' | 'DAEMON_HMAC_SECRET' | 'SESSION_MAX_SHANNONS' | 'INTERVAL_SECONDS' | 'INVOICE_RATE_LIMIT_PER_MIN' | 'PAYMENT_GRACE_SECONDS' | 'FIBER_CURRENCY'
 > &
+  Partial<Pick<Config, 'SESSION_MAX_SECONDS'>> &
   Partial<Pick<SessionServiceDeps, 'meterFor' | 'now' | 'pollMs'>>;
 
 /** Opens the database, seeds the demo kiosk and wires the session service and daemon hub. */
@@ -51,6 +54,7 @@ export function createServices(kioskRpc: FiberRpc, customerRpc: FiberRpc, o: Ser
     globalMaxShannons: o.SESSION_MAX_SHANNONS,
     currency: o.FIBER_CURRENCY,
     paymentGraceMs: o.PAYMENT_GRACE_SECONDS * 1000,
+    ...(o.SESSION_MAX_SECONDS ? { maxSessionMs: o.SESSION_MAX_SECONDS * 1000 } : {}),
     ...(o.meterFor ? { meterFor: o.meterFor } : {}),
     ...(o.now ? { now: o.now } : {}),
     ...(o.pollMs ? { pollMs: o.pollMs } : {}),
@@ -62,7 +66,12 @@ const startedAt = Date.now();
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   // forceCloseConnections: open SSE streams (daemon, event log) must not block shutdown.
-  const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 16 * 1024, forceCloseConnections: true });
+  const app = Fastify({
+    logger: deps.logger ?? false,
+    bodyLimit: 16 * 1024,
+    forceCloseConnections: true,
+    ...(deps.trustProxy ? { trustProxy: deps.trustProxy } : {}),
+  });
 
   app.get('/api/health', async () => ({
     status: 'ok' as const,
@@ -82,6 +91,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   if (deps.services) {
     const { repo, sessions, events, hub } = deps.services;
     registerSessionRoutes(app, {
+      kioskRpc: deps.kioskRpc,
+      customerRpc: deps.customerRpc,
       repo,
       sessions,
       events,

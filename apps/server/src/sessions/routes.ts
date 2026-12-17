@@ -2,15 +2,19 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { toJson, type IntervalInvoice, type Kiosk, type Repo, type Session } from '../db/repo.ts';
+import type { FiberRpc } from '../fiber/rpc.ts';
 import type { DaemonHub } from '../iot/hub.ts';
 import { envelopeFromHeaders } from '../security/hmac.ts';
 import type { RateLimiter } from '../security/rateLimit.ts';
 import { openSse } from '../sse.ts';
 import type { EventLog } from './events.ts';
+import { kioskStatus } from './kioskStatus.ts';
 import { receiptFor } from './receipt.ts';
 import { ServiceError, type SessionService } from './service.ts';
 
 export interface SessionRouteDeps {
+  kioskRpc: FiberRpc;
+  customerRpc: FiberRpc;
   repo: Repo;
   sessions: SessionService;
   events: EventLog;
@@ -22,6 +26,10 @@ export interface SessionRouteDeps {
 export const DAEMON_STREAM_PATH = '/api/daemon/stream';
 
 const idParams = z.object({ id: z.uuid() });
+const kioskParams = z.object({ id: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/) });
+/** Header carrying the secret handed out by POST /api/sessions; needed to stop that session. */
+export const STOP_TOKEN_HEADER = 'x-stop-token';
+const stopToken = z.string().min(16).max(128).regex(/^[A-Za-z0-9_-]+$/);
 const startBody = z
   .object({
     kioskId: z.string().min(1).max(64).regex(/^[a-z0-9-]+$/),
@@ -36,6 +44,8 @@ const startBody = z
 const eventsQuery = z.object({
   sessionId: z.uuid().optional(),
   after: z.coerce.number().int().min(0).optional(),
+  /** Without `after` (or Last-Event-ID): how many of the newest events to replay first. */
+  tail: z.coerce.number().int().min(0).max(1000).default(100),
 });
 
 function sendJson(reply: FastifyReply, status: number, body: unknown) {
@@ -82,7 +92,7 @@ function intervalView(i: IntervalInvoice) {
   };
 }
 
-export function sessionView(s: Session, intervals: IntervalInvoice[], running: boolean) {
+export function sessionView(s: Session, intervals: IntervalInvoice[], running: boolean, maxSessionMs: number | null = null) {
   return {
     id: s.id,
     kioskId: s.kiosk_id,
@@ -95,6 +105,8 @@ export function sessionView(s: Session, intervals: IntervalInvoice[], running: b
     capShannons: s.cap_shannons,
     startedAt: s.started_at,
     stoppedAt: s.stopped_at,
+    /** When the session stops by itself (time limit), unix ms; null when there is no limit. */
+    endsAt: maxSessionMs === null ? null : s.started_at + maxSessionMs,
     totalMwh: s.total_mwh,
     totalShannons: s.total_shannons,
     intervals: intervals.map(intervalView),
@@ -103,7 +115,7 @@ export function sessionView(s: Session, intervals: IntervalInvoice[], running: b
 
 export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDeps): void {
   const { repo, sessions, events, hub } = deps;
-  const view = (s: Session) => sessionView(s, repo.listIntervals(s.id), sessions.isRunning(s.id));
+  const view = (s: Session) => sessionView(s, repo.listIntervals(s.id), sessions.isRunning(s.id), sessions.maxSessionMs);
 
   const handleError = (reply: FastifyReply, err: unknown) => {
     if (err instanceof ServiceError) return sendJson(reply, err.statusCode, { error: err.code, message: err.message });
@@ -111,6 +123,18 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
   };
 
   app.get('/api/kiosks', async (_req, reply) => sendJson(reply, 200, { kiosks: repo.listKiosks().map(kioskView) }));
+
+  app.get('/api/kiosks/:id/status', async (req, reply) => {
+    const params = parse(kioskParams, req.params, reply);
+    if (!params) return reply;
+    const kiosk = repo.getKiosk(params.id);
+    if (!kiosk) return sendJson(reply, 404, { error: 'kiosk_not_found', message: `no kiosk ${params.id}` });
+    const status = await kioskStatus(
+      { repo, hub, kioskRpc: deps.kioskRpc, customerRpc: deps.customerRpc, globalMaxShannons: sessions.globalMaxShannons, maxSessionMs: sessions.maxSessionMs },
+      kiosk,
+    );
+    return sendJson(reply, 200, { kiosk: kioskView(kiosk), ...status });
+  });
 
   app.get('/api/sessions', async (_req, reply) =>
     sendJson(reply, 200, { sessions: repo.listSessions(20).map(view) }),
@@ -131,7 +155,8 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
         clientIp: req.ip,
         ...(body.capShannons !== undefined ? { capShannons: body.capShannons } : {}),
       });
-      return sendJson(reply, 201, view(session));
+      // The stop token is returned once, to whoever started the session; only its hash is stored.
+      return sendJson(reply, 201, { ...view(session), stopToken: session.stopToken });
     } catch (err) {
       return handleError(reply, err);
     }
@@ -148,6 +173,12 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
   app.post('/api/sessions/:id/stop', async (req, reply) => {
     const params = parse(idParams, req.params, reply);
     if (!params) return reply;
+    if (!sessions.get(params.id)) return sendJson(reply, 404, { error: 'session_not_found', message: `no session ${params.id}` });
+    const token = stopToken.safeParse(req.headers[STOP_TOKEN_HEADER]);
+    if (!token.success || !sessions.checkStopToken(params.id, token.data)) {
+      events.log(params.id, 'security.stop_refused', { reason: token.success ? 'wrong_token' : 'missing_token' });
+      return sendJson(reply, 403, { error: 'forbidden', message: 'only the customer who started this session can stop it' });
+    }
     try {
       return sendJson(reply, 200, view(await sessions.stop(params.id)));
     } catch (err) {
@@ -179,7 +210,10 @@ export function registerSessionRoutes(app: FastifyInstance, deps: SessionRouteDe
       }
     });
     stream.onClose(unsubscribe);
-    const backlog = repo.listEvents({ afterId: after, limit: 1000, ...(query.sessionId ? { sessionId: query.sessionId } : {}) });
+    const resuming = query.after !== undefined || Number.isInteger(lastId);
+    const backlog = resuming
+      ? repo.listEvents({ afterId: after, limit: 1000, ...(query.sessionId ? { sessionId: query.sessionId } : {}) })
+      : repo.listRecentEvents(query.tail, query.sessionId);
     for (const e of backlog) {
       if (e.id > sentUpTo) {
         sentUpTo = e.id;

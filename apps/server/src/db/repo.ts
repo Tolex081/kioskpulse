@@ -41,6 +41,7 @@ const sessionRow = z.object({
   stopped_at: nullableInt,
   total_mwh: int,
   total_shannons: big,
+  stop_token_hash: z.string().nullable(),
 });
 export type Session = z.infer<typeof sessionRow>;
 
@@ -100,6 +101,8 @@ export interface NewSession {
   channelId: string;
   capShannons: bigint;
   startedAt: number;
+  /** sha256 (hex) of the stop token handed to the customer who started the session. */
+  stopTokenHash?: string;
 }
 
 export interface NewInterval {
@@ -126,7 +129,14 @@ export function openDatabase(path: string): DatabaseSync {
   if (path !== ':memory:') db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;');
   db.exec('PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA);
+  migrate(db);
   return db;
+}
+
+/** Adds columns introduced after a database was created. Idempotent. */
+function migrate(db: DatabaseSync): void {
+  const cols = db.prepare('PRAGMA table_info(session)').all().map((c) => String((c as { name: unknown }).name));
+  if (!cols.includes('stop_token_hash')) db.exec('ALTER TABLE session ADD COLUMN stop_token_hash TEXT');
 }
 
 export function createRepo(db: DatabaseSync) {
@@ -159,9 +169,9 @@ export function createRepo(db: DatabaseSync) {
     // ---- session ----
     insertSession(s: NewSession): Session {
       db.prepare(
-        `INSERT INTO session (id, kiosk_id, customer_pubkey, channel_id, status, cap_shannons, started_at)
-         VALUES (?, ?, ?, ?, 'pending', ?, ?)`,
-      ).run(s.id, s.kioskId, s.customerPubkey, s.channelId, s.capShannons, s.startedAt);
+        `INSERT INTO session (id, kiosk_id, customer_pubkey, channel_id, status, cap_shannons, started_at, stop_token_hash)
+         VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`,
+      ).run(s.id, s.kioskId, s.customerPubkey, s.channelId, s.capShannons, s.startedAt, s.stopTokenHash ?? null);
       return this.getSession(s.id)!;
     },
     getSession: (id: string) => one(sessionRow, 'SELECT * FROM session WHERE id = ?', id),
@@ -240,6 +250,18 @@ export function createRepo(db: DatabaseSync) {
         ? db.prepare('SELECT * FROM event_log WHERE session_id = ? AND id > ? ORDER BY id LIMIT ?').all(opts.sessionId, after, limit)
         : db.prepare('SELECT * FROM event_log WHERE id > ? ORDER BY id LIMIT ?').all(after, limit);
       return rows.map(toEvent);
+    },
+    /** The newest `limit` events (optionally of one session), oldest first. */
+    listRecentEvents(limit: number, sessionId?: string): EventLogEntry[] {
+      const rows = sessionId
+        ? db.prepare('SELECT * FROM (SELECT * FROM event_log WHERE session_id = ? ORDER BY id DESC LIMIT ?) ORDER BY id').all(sessionId, limit)
+        : db.prepare('SELECT * FROM (SELECT * FROM event_log ORDER BY id DESC LIMIT ?) ORDER BY id').all(limit);
+      return rows.map(toEvent);
+    },
+    /** The newest event of one type, if any. */
+    latestEvent(type: string): EventLogEntry | undefined {
+      const row = db.prepare('SELECT * FROM event_log WHERE type = ? ORDER BY id DESC LIMIT 1').get(type);
+      return row === undefined ? undefined : toEvent(row);
     },
   };
 }

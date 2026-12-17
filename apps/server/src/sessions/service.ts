@@ -9,7 +9,7 @@
 // A payment that fails or is not held within the grace period cancels the invoice, switches the
 // relay off and ends the session. Stop cancels any interval not yet settled (its energy was not
 // delivered) and the receipt lists every settled interval.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { amountForEnergy, checkSpend, sessionCap } from '../billing/interval.ts';
 import { createSimulatedMeter, type Meter } from '../billing/meter.ts';
 import { commit } from '../billing/preimage.ts';
@@ -45,6 +45,8 @@ export interface SessionServiceDeps {
   currency: Currency;
   paymentGraceMs: number;
   meterFor?: (kiosk: Kiosk) => Meter;
+  /** Longest a session may run before it stops by itself (reason time_limit). Unlimited when absent. */
+  maxSessionMs?: number;
   now?: () => number;
   pollMs?: number;
 }
@@ -84,6 +86,11 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+const sha256Hex = (s: string) => createHash('sha256').update(s).digest('hex');
+
+/** A started session plus the secret the customer needs to stop it. Returned once, never stored in clear. */
+export type StartedSession = Session & { stopToken: string };
 
 export function createSessionService(deps: SessionServiceDeps) {
   const { repo, kioskRpc, customerRpc, events, hub } = deps;
@@ -256,7 +263,7 @@ export function createSessionService(deps: SessionServiceDeps) {
       paidUntil: nextPaidUntil,
     });
     if (seq === 0) repo.setSessionStatus(sessionId, 'active');
-    hub.command({ kioskId: r.kiosk.id, sessionId, state: 'on', paidUntil: nextPaidUntil, reason: `interval ${seq} settled` });
+    hub.command({ kioskId: r.kiosk.id, sessionId, state: 'on', paidUntil: nextPaidUntil, reason: `interval ${seq + 1} settled (seq ${seq})` });
     await confirmPayer(r, c.paymentHash, c.preimageHex, c.recordHex);
     return { kind: 'settled', paidUntil: nextPaidUntil };
   }
@@ -286,6 +293,12 @@ export function createSessionService(deps: SessionServiceDeps) {
     let paidUntil = now();
     try {
       while (!r.abort.signal.aborted) {
+        if (deps.maxSessionMs !== undefined && now() - r.session.started_at >= deps.maxSessionMs) {
+          // Let the last paid interval run out before switching off: it was paid for.
+          await sleep(paidUntil - now(), r.abort.signal);
+          if (r.abort.signal.aborted) break;
+          return await finish(r, { status: 'stopped', reason: 'time_limit' });
+        }
         const outcome = await runInterval(r, seq, paidUntil);
         if (outcome.kind === 'aborted') break;
         if (outcome.kind === 'finish') return await finish(r, outcome);
@@ -304,7 +317,11 @@ export function createSessionService(deps: SessionServiceDeps) {
   }
 
   return {
-    async start(req: StartRequest): Promise<Session> {
+    /** Longest a session may run, in ms (null = no limit). */
+    maxSessionMs: deps.maxSessionMs ?? null,
+    globalMaxShannons: deps.globalMaxShannons,
+
+    async start(req: StartRequest): Promise<StartedSession> {
       const kiosk = repo.getKiosk(req.kioskId);
       if (!kiosk) throw new ServiceError('kiosk_not_found', 404, `no kiosk ${req.kioskId}`);
       if (repo.activeSessionForKiosk(kiosk.id)) throw new ServiceError('kiosk_busy', 409, 'this kiosk already has a session running');
@@ -326,7 +343,9 @@ export function createSessionService(deps: SessionServiceDeps) {
       if (repo.activeSessionForKiosk(kiosk.id)) throw new ServiceError('kiosk_busy', 409, 'this kiosk already has a session running');
 
       const cap = sessionCap(kiosk.max_session_shannons, deps.globalMaxShannons, req.capShannons);
+      const stopToken = randomBytes(24).toString('base64url');
       const session = repo.insertSession({
+        stopTokenHash: sha256Hex(stopToken),
         id: randomUUID(),
         kioskId: kiosk.id,
         customerPubkey,
@@ -356,7 +375,14 @@ export function createSessionService(deps: SessionServiceDeps) {
       };
       runners.set(session.id, runner);
       runner.done = run(runner);
-      return session;
+      return { ...session, stopToken };
+    },
+
+    /** True when `token` is the stop token handed out when this session started. */
+    checkStopToken(sessionId: string, token: string | undefined): boolean {
+      const hash = repo.getSession(sessionId)?.stop_token_hash;
+      if (!hash || !token) return false;
+      return timingSafeEqual(Buffer.from(sha256Hex(token), 'hex'), Buffer.from(hash, 'hex'));
     },
 
     /** Stops a session and resolves once it is finished. Idempotent. */

@@ -15,6 +15,8 @@ export const configSchema = z.object({
   CKB_RPC_URL: z.url().default('https://testnet.ckbapp.dev/'),
   SERVER_HOST: z.string().default('127.0.0.1'),
   SERVER_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  /** Behind a reverse proxy on the same host (Caddy in infra/), set to "loopback" so rate limits see the client's IP. */
+  TRUST_PROXY: z.enum(['', 'loopback']).default(''),
   PUBLIC_WEB_ORIGIN: z.url().default('http://localhost:5173'),
   /** Relative paths resolve from the repo root. */
   DATABASE_PATH: z
@@ -31,6 +33,8 @@ export const configSchema = z.object({
   /** How long the customer has to get an interval payment held before the session stops. */
   PAYMENT_GRACE_SECONDS: z.coerce.number().int().min(1).max(300).default(15),
   FIBER_CURRENCY: z.enum(['Fibb', 'Fibt', 'Fibd']).default('Fibt'),
+  /** A session stops by itself after this many seconds (reason time_limit), so a forgotten demo cannot drain the channel. */
+  SESSION_MAX_SECONDS: z.coerce.number().int().min(10).max(86_400).default(600),
 });
 export type Config = z.infer<typeof configSchema>;
 
