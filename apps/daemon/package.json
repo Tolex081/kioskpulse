@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
     "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }

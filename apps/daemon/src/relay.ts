@@ -1,6 +1,6 @@
-// Relay interface for the IoT service daemon. Phase 1 ships only the SIMULATED relay
-// (an in-memory switch); a physical USB/GPIO relay would implement the same interface.
-// Phase 2 drives it from settled invoices (watcher.ts) over HMAC-signed server messages.
+// Relay interface for the IoT service daemon. The only implementation is a SIMULATED relay (an
+// in-memory switch that the daemon logs as ON/OFF); a physical USB/GPIO relay would implement the
+// same interface and be selected in index.ts. controller.ts drives it from HMAC-signed server commands.
 
 export type RelayState = 'on' | 'off';
 
