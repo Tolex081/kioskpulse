@@ -1,0 +1,34 @@
+{
+  "name": "kioskpulse",
+  "private": true,
+  "type": "module",
+  "description": "Pay-per-unit billing for unattended kiosks over Fiber Network channels (CKB testnet).",
+  "engines": {
+    "node": ">=26"
+  },
+  "workspaces": [
+    "apps/server",
+    "apps/daemon",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w @kioskpulse/server",
+    "dev:web": "npm run dev -w @kioskpulse/web",
+    "build": "npm run build -w @kioskpulse/web",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "npm run typecheck --workspaces && tsc -p scripts",
+    "nodes:download": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/node-setup/download-fnn.ps1",
+    "nodes:init": "node scripts/node-setup/init-nodes.ts",
+    "nodes:start": "node scripts/node-setup/start-nodes.ts",
+    "nodes:stop": "node scripts/node-setup/stop-nodes.ts",
+    "nodes:status": "node scripts/node-setup/status.ts",
+    "channel:open": "node scripts/open-channel.ts",
+    "spike:custom-records": "node scripts/spike-custom-records.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

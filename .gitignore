@@ -4,6 +4,8 @@ dist/
 .env.*
 !.env.example
 data/
-node-data/
 *.sqlite
 *.log
+# fnn binaries, downloads and node data dirs (keys live in node-data/<node>/ckb/key)
+node-data/
+*.tar.gz

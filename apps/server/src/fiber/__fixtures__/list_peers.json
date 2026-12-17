@@ -1,0 +1,26 @@
+{
+  "recorded_at": "2026-12-17T08:35:18.208Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "list_peers",
+    "params": []
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+      "peers": [
+        {
+          "pubkey": "0313dcf9cf18711b1b473a78ea56222dc44dcbfdf559d24dd937a0657d3bcb108f",
+          "address": "/ip4/16.163.7.105/tcp/8228/p2p/QmdyQWjPtbK4NWWsvy8s69NGJaQULwgeQDT5ZpNDrTNaeV"
+        },
+        {
+          "pubkey": "024714ca19abea4ddc0f3863ffdfb2e2cee76af87c477de4bc67c74a83f8140042",
+          "address": "/ip4/54.179.226.154/tcp/8228/p2p/Qmes1EBD4yNo9Ywkfe6eRw9tG1nVNGLDmMud1xJMsoYFKy"
+        }
+      ]
+    }
+  }
+}

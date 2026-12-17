@@ -63,8 +63,10 @@ Anyone can check a receipt line by recomputing `sha256(sha256(record||nonce)) ==
 | Frontend | React + Vite + Tailwind (`@tailwindcss/vite`), PWA manifest | 19.3.1 / 8.4.4 / 4.3.5 |
 | Storage | `node:sqlite` (Q3 default) — or `pg` 8.23.1 + `ioredis` 6.2.0 | built-in |
 | Tests | Vitest | 5.1.2 |
-| Language | TypeScript, strict | pin in Phase 1 after checking 7.0.2 works with Vite/Vitest; fall back to 5.9.x |
+| Language | TypeScript, strict | **7.0.2** (checked in Phase 1: `tsc` typechecks all workspaces and catches errors; Vite 8 and Vitest 5 transform TS themselves and never load the TS compiler API, so TS 7 works with both) |
 | Workspaces | npm workspaces (pnpm not installed) | npm 11 |
+| Dev-only additions (approved 17 Dec) | `@vitejs/plugin-react`, `@types/react`, `@types/react-dom`, `@types/node` | 6.3.1 / 19.3.4 / 19.3.0 / 26.6.12 |
+| Running `.ts` | Node 26 type stripping (`node file.ts`); no tsx/ts-node, no server build step | built-in |
 
 New dependencies beyond this table need the user's OK.
 
@@ -119,7 +121,11 @@ SESSION_MAX_SHANNONS=50000000000                 # 500 CKB cap per session
 INTERVAL_SECONDS=5
 INVOICE_RATE_LIMIT_PER_MIN=30
 PUBLIC_WEB_ORIGIN=http://localhost:5173
+SERVER_HOST=127.0.0.1                            # added in Phase 1
+SERVER_PORT=3000                                 # added in Phase 1
 ```
+
+`npm run nodes:init` creates `.env` from `.env.example` and fills `FIBER_SECRET_KEY_PASSWORD` and `DAEMON_HMAC_SECRET` with random values.
 
 ## 10. Security points (from the blueprint, all to be implemented)
 

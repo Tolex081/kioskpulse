@@ -8,11 +8,15 @@ Full plan, data model, env vars and phase log: `docs/PLAN.md`. Read it at the st
 fnn v0.10.1 (JSON-RPC :8227) · Node 26 · TypeScript strict · Fastify 5 + zod 4 · React 19 + Vite 8 + Tailwind 4 (PWA) · SQLite via `node:sqlite` · Vitest 5 · npm workspaces (`apps/web`, `apps/server`, `apps/daemon`).
 
 ## Commands
-Filled in during Phase 1; keep current.
+Keep current. Node 26 runs the `.ts` files directly (type stripping): no build step for server/scripts.
 - install: `npm install`
-- run: _tbd_
-- test: `npm test`
-- lint/typecheck: _tbd_
+- run: `npm run dev:server` (API on 127.0.0.1:3000) and `npm run dev:web` (Vite on :5173, proxies `/api`)
+- test: `npm test` (Vitest, all workspaces + scripts)
+- lint/typecheck: `npm run typecheck` (tsc 7, strict; no separate linter yet)
+- build web: `npm run build`
+- Fiber nodes: `npm run nodes:download` (Windows) · `nodes:init` · `nodes:start` · `nodes:status` · `nodes:stop` — see `scripts/node-setup/README.md`
+- channel + spike: `npm run channel:open` · `npm run spike:custom-records`
+- Imports between TS files use the `.ts` extension; only erasable TS syntax (no enums, no parameter properties).
 
 ## Rules
 - Working MVP, not mock screens: every visible feature works end to end on real data paths. Anything simulated (relay, meter) is labelled as such in UI and docs.

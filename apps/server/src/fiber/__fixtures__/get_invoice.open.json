@@ -1,0 +1,48 @@
+{
+  "recorded_at": "2026-12-17T08:35:18.239Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "method": "get_invoice",
+    "params": [
+      {
+        "payment_hash": "0x035f0f42f8f274b46e5dd4204793bc8c5af5678971b7e6f7fbc4fa524f0d5513"
+      }
+    ]
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 5,
+    "result": {
+      "invoice_address": "fibt1000000001p6s4agtplhxgfw0pnm6vkj92cw53zafm8tfwd0qxymllh97rn0gpuh77tnn3tm0f6te5938q9k84vprnmq4u36htw90slsv377e5c0wcz8q7zqrv9f7efnkfjlcn2rr2xaf84rxgpjzccfypxe67nv2fpym8x9evuy2ej9jryt002r77axmyvyugyelm2jchq8es5k4u9mwd3y6xnxv3adkql9ctarvde67wzfunqyfsk393dcvprhxwzsu77ru990vtuw25v2psqggqucs4xls95cpkapn2zp6277qyt5crrsrraeypzuef6a0s73wlyk90kymknsx7qpajnv5ypsgrv3cjakx5csgdsr3gf2yj97rcquagplhrp32",
+      "invoice": {
+        "currency": "Fibt",
+        "amount": "0x5f5e100",
+        "signature": "0808001c181015061f1005141801161d01130a02011a0a1e1e00040b141803031003031d190401021c19091a1d0f101e110e1f0416050f16041b161310061e00011d12130c1404011008030c1118121d1606141810080d10031108090a0412051e0318001c1d0801",
+        "data": {
+          "timestamp": "0x1a283243667",
+          "payment_hash": "0x035f0f42f8f274b46e5dd4204793bc8c5af5678971b7e6f7fbc4fa524f0d5513",
+          "attrs": [
+            {
+              "description": "kioskpulse fixture hold invoice"
+            },
+            {
+              "expiry_time": "0xe10"
+            },
+            {
+              "final_htlc_minimum_expiry_delta": "0x927c00"
+            },
+            {
+              "hash_algorithm": "sha256"
+            },
+            {
+              "payee_public_key": "027979de1ce5e5f7a2d7e23c4b6497c1e5bcb0533d34d775c1c6c96fbfe28d5d21"
+            }
+          ]
+        }
+      },
+      "status": "Open"
+    }
+  }
+}

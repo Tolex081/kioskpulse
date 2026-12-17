@@ -1,0 +1,14 @@
+{
+  "name": "@kioskpulse/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "fastify": "5.12.10",
+    "zod": "4.6.7"
+  }
+}

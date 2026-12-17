@@ -1,0 +1,19 @@
+{
+  "recorded_at": "2026-12-17T08:35:18.213Z",
+  "fnn": "v0.10.1",
+  "request": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "list_channels",
+    "params": [
+      {}
+    ]
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+      "channels": []
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@kioskpulse/daemon",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  }
+}
