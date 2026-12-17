@@ -80,6 +80,14 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     ...(deps.trustProxy ? { trustProxy: deps.trustProxy } : {}),
   });
 
+  // Proxies (Vercel rewrites among them) give a body-less POST such as Stop a content type of their
+  // own. Any type without a parser is accepted only when the body is empty; anything else is 415.
+  app.addContentTypeParser('*', { parseAs: 'string' }, (req, body, done) => {
+    if (body === '') return done(null, undefined);
+    req.log.warn({ contentType: req.headers['content-type'] }, 'refused body with unsupported content type');
+    done(Object.assign(new Error('Unsupported Media Type'), { statusCode: 415 }), undefined);
+  });
+
   // The daemon link is for the IoT daemon on this host only. A request that came through a proxy or a
   // tunnel (Caddy, Cloudflare, Vercel all add one of these headers) never reaches it, even though every
   // daemon message is HMAC-signed as well.

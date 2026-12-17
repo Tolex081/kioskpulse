@@ -1,6 +1,6 @@
 # KioskPulse — pre-build plan (Phase 0)
 
-Status: Phases 0–3 done (Phase 3: UI, hosting setup, submission docs). What is left needs the user: VPS and domain, video, prose rewrite, repo access, submission. Each build phase runs in its own Claude Code session; this file plus `CLAUDE.md` is the hand-off between them. Update the "Phase log" at the bottom when a phase ends.
+Status: Phases 0–3 done. Live demo at https://kioskpulse.vercel.app (PWA on Vercel, API and nodes on the team's machine via a Cloudflare tunnel); public repo github.com/Tolex081/kioskpulse. Left for the user: video, prose rewrite, team details, licence, keeping the backend up during judging (or a VPS), submission. Each build phase runs in its own Claude Code session; this file plus `CLAUDE.md` is the hand-off between them. Update the "Phase log" at the bottom when a phase ends.
 
 ## 1. Product in five sentences
 
@@ -213,3 +213,10 @@ Status after Phase 2: all four are implemented.
   - **Channel after Phase 3:** customer spendable 399.9609 CKB (Phase 3 test and browser runs spent ~0.014 CKB).
   - **Left (user only):** rent a VPS and point a domain, fund the VPS nodes (~1,100 faucet CKB) and open their channel (`infra/DEPLOY.md`), fill the hosted URL and node IDs into README/SUBMISSION; team name and members; rewrite every DRAFT section in your own words and check the "verify" market figures; record the video (`docs/DEMO_SCRIPT.md`); create the private GitHub repo, push, invite the judges; pick a licence; submit.
   - Optional later: real relay/meter behind the daemon interface, customer-held wallet (fiber-js or mobile), `shutdown_channel` from the UI.
+- Phase 3b (17 Dec 2026), Docker check, GitHub, live demo on Vercel.
+  - **Docker:** Docker Desktop started; both image targets build (`app` 520 MB with fnn v0.10.1 Linux, `caddy` 92 MB with the PWA). Checked: `fnn --version` in the image, the server boots in a container and serves `/api/health` and the seeded kiosk, `caddy validate` passes, `docker compose config` is valid. Not run as a full compose stack (that needs funded nodes on a VPS).
+  - **GitHub:** public repo https://github.com/Tolex081/kioskpulse (user's choice: public); history scanned first, no secrets, keys, `.env` or node data ever committed. No licence yet.
+  - **Live demo:** decided with the user: PWA on Vercel (https://kioskpulse.vercel.app, account oyetoludan-9908, project `kioskpulse`), `/api` rewritten through a Cloudflare quick tunnel (cloudflared 2026.12.1, official binary, SHA-256 checked, in git-ignored `node-data/bin/`) to the API on this machine. `npm run deploy:vercel -- --api <https origin>` builds and deploys. Works only while this machine, the nodes, API, daemon and tunnel run; a new tunnel URL needs a redeploy.
+  - Fixes found by testing through the proxies: SSE is buffered by quick tunnels and Vercel, so the console falls back to polling the new `GET /api/events/log` ("Live · polling"); Vercel gives a body-less POST its own content type and Stop got 415 (a public session ran until the 10-minute time limit stopped it), so the server now accepts any content type with an empty body; `/api/daemon/*` is refused for proxied requests and not forwarded by Vercel.
+  - **Checked on the public URL in the browser:** onboarding → Start → intervals settle ~0.3 s, outlet ON → Stop → outlet OFF → receipt "All 5 lines verify"; console overlay "Live · polling" with real events; stop without token 403. `npm test` 123 pass, 1 skipped (16 files, live testnet test included); typecheck clean.
+  - Channel after Phase 3b: customer 399.89 CKB spendable.

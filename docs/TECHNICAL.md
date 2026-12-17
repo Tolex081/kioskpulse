@@ -12,7 +12,8 @@ How KioskPulse uses Fiber Network and CKB, what is live and what is simulated, a
 | Hold invoices, payments, settlement | **Live** | `apps/server/src/sessions/service.ts` | real `new_invoice` / `send_payment` / `get_invoice` / `settle_invoice` / `cancel_invoice` / `get_payment` calls |
 | Meter records in `custom_records` | **Live** | `apps/server/src/billing/records.ts` | sent on every payment under type `0x4b50`; visible on the payer node |
 | Receipts and their verification | **Live** | `sessions/receipt.ts`, `apps/web/src/lib/receiptVerify.ts`, `scripts/verify-receipt.ts` | checked by the server, in the browser (Web Crypto), by an independent script, and against the payer node |
-| Event stream / operator console | **Live** | `GET /api/events` (SSE), `apps/web/src/components/EventFeed.tsx` | every step is written to SQLite and streamed |
+| Event stream / operator console | **Live** | `GET /api/events` (SSE), `GET /api/events/log` (JSON), `apps/web/src/components/EventFeed.tsx` | every step is written to SQLite and streamed; behind proxies that buffer SSE (the hosted demo) the console polls the JSON log |
+| Hosting of the live demo | **Live** | `scripts/deploy-vercel.ts`, Cloudflare quick tunnel | PWA on Vercel (static); `/api` rewritten through a tunnel to the API next to the nodes on the team's machine |
 | Server ↔ daemon link | **Live** | `security/hmac.ts`, `iot/hub.ts`, `apps/daemon/` | HMAC-signed, timestamped, replay-protected |
 | Energy meter | **Simulated** | `billing/meter.ts` | draws around the kiosk's rated load (30 W) with jitter; labelled "Simulated meter" |
 | Relay (outlet switch) | **Simulated** | `apps/daemon/src/relay.ts` | logs ON/OFF; a USB/GPIO relay would implement the same `Relay` interface; labelled "Simulated relay" |
@@ -90,13 +91,17 @@ Fiber channel throughput itself was not load-tested; the live loop runs one inte
 - **Disclosure.** Nonce and preimage of an interval are returned only after it is settled; cancelled intervals are listed by hash and status only.
 - **Secrets** (`FIBER_SECRET_KEY_PASSWORD`, `DAEMON_HMAC_SECRET`, node keys) live only in `.env` / `infra/production.env` and the node data dirs, all git-ignored.
 
-## 6. Restarts
+## 6. Hosting
+
+The live demo (https://kioskpulse.vercel.app) is a static PWA on Vercel whose `/api/*` is rewritten to the API through a Cloudflare quick tunnel. The API, the IoT daemon and both fnn nodes run together on one machine; fnn RPC stays on localhost. Two proxy effects are handled in code: Server-Sent Events are buffered by quick tunnels and Vercel rewrites, so the web client switches to polling `GET /api/events/log` when the stream sends no byte within 4 s; and Vercel labels a body-less POST (Stop) with its own content type, so the server accepts any content type with an empty body (a non-empty body of an unknown type is still 415). `/api/daemon/*` is not forwarded by Vercel and is refused by the server for any request carrying proxy headers. The Docker images for a VPS (`infra/`) build and start; see `infra/DEPLOY.md`.
+
+## 7. Restarts
 
 Live session state (current interval, paid window) is in server memory; everything that matters for billing is written to SQLite at each step. On boot, sessions a previous process left running are marked `failed / server_restarted` and their open invoices cancelled; the relay has already switched off by itself. A graceful shutdown (SIGTERM) stops sessions as `server_shutdown` first. The customer is never charged for an interval that was not settled, and the receipt keeps every settled line. Resuming a session across a restart is deliberately not done: a customer who walked away should not be billed by a recovering server. `npm run dev:server` uses `node --watch`, so editing server files during a demo ends the running session; the production container runs without watching.
 
-## 7. Tests
+## 8. Tests
 
-`npm test` runs 117 tests in 15 files: 116 pass, 1 is skipped (`shutdown_channel`, never run on the demo channel):
+`npm test` runs 124 tests in 16 files: 123 pass, 1 is skipped (`shutdown_channel`, never run on the demo channel):
 
 - billing core: record encode/decode, preimage commitment and verifier, simulated meter, pricing, spend checks;
 - Fiber RPC client against fixtures recorded from the live nodes; peer-id derivation; CKB address encoding;
@@ -109,7 +114,7 @@ Live session state (current interval, paid window) is in server memory; everythi
 
 The browser journey (Start → intervals → Stop → receipt → Verify in this browser, plus the kiosk screen and the console overlay during a live session) was run by hand against the live nodes on 17 Dec 2026; see `docs/PLAN.md`, Phase 3.
 
-## 8. Limits and next steps
+## 9. Limits and next steps
 
 - The customer wallet is custodial for the demo. Next: a customer-run node (`@nervosnetwork/fiber-js` in the browser, or a mobile wallet) opening its own channel to the kiosk.
 - The meter and relay are simulated. Next: a USB/GPIO relay and a real energy meter behind the existing daemon interface.

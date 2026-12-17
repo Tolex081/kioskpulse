@@ -196,3 +196,21 @@ describe('event log as JSON', () => {
     expect((await app.inject({ method: 'GET', url: '/api/events/log?tail=5000' })).statusCode).toBe(400);
   });
 });
+
+describe('body-less POST through a proxy', () => {
+  it('reaches the stop route when a proxy labels the empty body as a form', async () => {
+    current = setup();
+    const { app } = current;
+    const started = await app.inject({ method: 'POST', url: '/api/sessions', payload: { kioskId: DEMO_KIOSK_ID } });
+    const { id, stopToken } = started.json() as { id: string; stopToken: string };
+    for (const type of ['application/x-www-form-urlencoded', 'application/octet-stream', 'multipart/form-data; boundary=x', 'application/vnd.unknown']) {
+      const noToken = await app.inject({ method: 'POST', url: `/api/sessions/${id}/stop`, headers: { 'content-type': type } });
+      expect(noToken.statusCode).toBe(403); // reached the route; refused for the missing token
+      const withBody = await app.inject({ method: 'POST', url: `/api/sessions/${id}/stop`, headers: { 'content-type': type, 'x-stop-token': stopToken }, payload: 'a=1' });
+      expect(withBody.statusCode).toBe(415);
+    }
+    const stopped = await app.inject({ method: 'POST', url: `/api/sessions/${id}/stop`, headers: { 'content-type': 'application/x-www-form-urlencoded', 'x-stop-token': stopToken } });
+    expect(stopped.statusCode).toBe(200);
+    expect(stopped.json().running).toBe(false);
+  });
+});

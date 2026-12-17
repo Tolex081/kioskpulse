@@ -4,7 +4,8 @@
 
 A solar charging booth, smart locker or laundry machine bills the customer every few seconds while it delivers. Each interval is one **hold invoice** on the kiosk's Fiber node, paid with the meter reading attached in `custom_records` and settled in about 0.3 s, with near-zero fees. The invoice's preimage is `sha256(meter_record || nonce)`, so every line of the receipt proves both the payment and the delivery, and anyone can check it in their own browser.
 
-- **Live demo:** `TODO: https://<your-domain>/` (see [Hosting](#hosting); the kiosk screen is `/kiosk/demo-solar-booth-1`, the customer page `/k/demo-solar-booth-1`, the operator console `/console`)
+- **Live demo:** https://kioskpulse.vercel.app ([kiosk screen](https://kioskpulse.vercel.app/kiosk/demo-solar-booth-1) · [customer page](https://kioskpulse.vercel.app/k/demo-solar-booth-1) · [operator console](https://kioskpulse.vercel.app/console)). The web app is on Vercel; the Fiber nodes and API run on the team's machine behind a tunnel, so the live data is there only while that machine is on (see [Hosting](#hosting)).
+- **Code:** https://github.com/Tolex081/kioskpulse
 - **Hackathon:** "Show Me the Use Case: Fiber Network Product Hackathon" (Nervos Community Catalyst), 4–18 Dec 2026
 - **Docs:** [docs/TECHNICAL.md](docs/TECHNICAL.md) (how it uses Fiber and CKB; live vs simulated table) · [docs/SUBMISSION.md](docs/SUBMISSION.md) · [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) · [infra/DEPLOY.md](infra/DEPLOY.md) · [docs/PLAN.md](docs/PLAN.md) (plan and phase log)
 
@@ -126,11 +127,21 @@ Copy `.env.example` to `.env` (`npm run nodes:init` does it and fills the secret
 | Customer CKB address | `ckt1qzda0cr08m85hc8jlnfp3zer7xulejywt49kt2rr0vthywaa50xwsqdswj6gph2dchl7g6lyvqnek69weq665mqdtzulq` |
 | Contracts deployed | none (Fiber's FundingLock and CommitmentLock scripts are already deployed on testnet) |
 
-These are the development nodes. A hosted deployment on a VPS gets its own nodes and channel (or moves these; see [infra/DEPLOY.md](infra/DEPLOY.md)); `TODO:` put the hosted node IDs and channel here once it is up.
+These nodes and this channel back the live demo at https://kioskpulse.vercel.app. A VPS deployment would get its own nodes and channel, or move these (see [infra/DEPLOY.md](infra/DEPLOY.md); never run the same node keys in two places).
 
 ## Hosting
 
-The chosen route is **Docker on a Linux VPS**: [infra/docker-compose.yml](infra/docker-compose.yml) runs both fnn nodes, the API, the IoT daemon and Caddy (HTTPS, static PWA, `/api` proxy). Only ports 80/443 and the kiosk's Fiber P2P port are published; fnn RPC stays on localhost. Step by step: [infra/DEPLOY.md](infra/DEPLOY.md).
+**Live now: Vercel for the web app, the API behind a tunnel.** Vercel cannot run the backend (two always-on fnn nodes with P2P, SQLite, long-lived streams, the IoT daemon), so it hosts only the static PWA and rewrites `/api/*` to the KioskPulse API, which runs on the team's machine next to the nodes and is reached through a Cloudflare quick tunnel. fnn RPC never leaves localhost; `/api/daemon/*` is blocked on Vercel and refused by the server for any proxied request.
+
+```sh
+npm run nodes:start && npm run start -w @kioskpulse/server   # and, in another terminal: npm run start -w @kioskpulse/daemon
+cloudflared tunnel --protocol http2 --url http://127.0.0.1:3000   # prints https://<random>.trycloudflare.com
+npm run deploy:vercel -- --api https://<random>.trycloudflare.com # builds the PWA and deploys it with the /api rewrite
+```
+
+Limits of this setup: the demo works only while that machine, the nodes and the tunnel are running; a quick tunnel gets a new URL each time it starts (re-run `deploy:vercel` with it); quick tunnels and Vercel rewrites buffer Server-Sent Events, so the operator console falls back to polling `/api/events/log` ("Live · polling"). Visitors share the rate limits, because requests reach the API through the proxies.
+
+**For a permanent deployment: Docker on a Linux VPS.** [infra/docker-compose.yml](infra/docker-compose.yml) runs both fnn nodes, the API, the IoT daemon and Caddy (HTTPS, static PWA, `/api` proxy). Only ports 80/443 and the kiosk's Fiber P2P port are published; fnn RPC stays on localhost. The images build and start (checked with Docker Desktop on 17 Dec 2026); no VPS exists yet. Step by step: [infra/DEPLOY.md](infra/DEPLOY.md).
 
 A server restart ends a running session safely (open invoice cancelled, relay off, settled lines kept on the receipt) rather than resuming it; the production server runs without file watching, restarts automatically, and stops sessions cleanly on SIGTERM.
 

@@ -47,13 +47,13 @@ One-liner (for forms with a short field): *Pay-as-you-go for unattended kiosks: 
 
 ## 4. Hosted URL
 
-`TODO:` `https://<your-domain>/` once deployed.
+https://kioskpulse.vercel.app
 
-- Kiosk screen (tablet, landscape): `https://<your-domain>/kiosk/demo-solar-booth-1`
-- Customer page (the QR target): `https://<your-domain>/k/demo-solar-booth-1`
-- Operator console: `https://<your-domain>/console`
+- Kiosk screen (tablet, landscape): https://kioskpulse.vercel.app/kiosk/demo-solar-booth-1
+- Customer page (the QR target): https://kioskpulse.vercel.app/k/demo-solar-booth-1
+- Operator console: https://kioskpulse.vercel.app/console
 
-Deployment is Docker on a VPS ([infra/DEPLOY.md](../infra/DEPLOY.md)). The VPS runs its own two testnet Fiber nodes and channel; `TODO:` paste their node IDs and channel ID here and in the README once the channel is ready. Until then, every feature runs locally against the development nodes listed in the README.
+The web app is hosted on Vercel. The two testnet Fiber nodes (IDs and channel in the README) and the API run on the team's machine and are reached through a Cloudflare tunnel, so the live data works while that machine is on. `TODO:` keep the machine, nodes, API, daemon and tunnel running during judging, or move the backend to a VPS with [infra/DEPLOY.md](../infra/DEPLOY.md) and redeploy with `npm run deploy:vercel -- --api https://<vps-domain>`.
 
 ## 5. Demo video
 
@@ -71,7 +71,7 @@ No smart contracts were deployed; KioskPulse uses Fiber's own FundingLock and Co
 
 ## 7. Repository access
 
-The repository is private on GitHub. `TODO:` create it, push `master`, and invite the judges' GitHub accounts (`TODO:` handles from the organisers) with read access. Repository URL: `TODO`.
+Public on GitHub: https://github.com/Tolex081/kioskpulse (branch `master`). `TODO:` choose a licence (none is granted yet).
 
 ## 8. Roadmap and go-to-market
 
