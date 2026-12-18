@@ -29,7 +29,9 @@
     "session:try": "node scripts/try-session.ts",
     "receipt:verify": "node scripts/verify-receipt.ts",
     "load:pulse": "node scripts/pulse-load.ts",
-    "deploy:vercel": "node scripts/deploy-vercel.ts"
+    "deploy:vercel": "node scripts/deploy-vercel.ts",
+    "live:start": "node scripts/live-demo.ts",
+    "live:stop": "node scripts/live-demo.ts --stop"
   },
   "devDependencies": {
     "@types/node": "26.6.12",

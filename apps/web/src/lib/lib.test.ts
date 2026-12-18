@@ -8,7 +8,7 @@ import { createSseParser, describeEvent, openEventStream } from './events.ts';
 import { ckb, clock, shortHex, stopReasonText, wh, minutes } from './format.ts';
 import { checkLine, checkReceipt, decodeRecord, hexToBytes, type ReceiptLineInput } from './receiptVerify.ts';
 import { feedFor, sessionPhase } from './session.ts';
-import type { Session } from './api.ts';
+import { fetchWithRetry, type Session } from './api.ts';
 
 const SESSION = '7f2a91c0-3b4d-4e5f-8a9b-0c1d2e3f4a5b';
 
@@ -204,5 +204,33 @@ describe('event stream behind a buffering proxy', () => {
     close();
     expect(statuses).toContain('live');
     expect(statuses).not.toContain('polling');
+  });
+});
+
+describe('fetchWithRetry', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('repeats once after a gateway error, and only when asked to', async () => {
+    let calls = 0;
+    vi.stubGlobal('fetch', async () => new Response('', { status: ++calls === 1 ? 502 : 200 }));
+    expect((await fetchWithRetry('/api/health', {}, true)).status).toBe(200);
+    expect(calls).toBe(2);
+    calls = 0;
+    expect((await fetchWithRetry('/api/sessions', { method: 'POST' }, false)).status).toBe(502);
+    expect(calls).toBe(1);
+  });
+
+  it('gives up after the second failure and passes other errors straight through', async () => {
+    let calls = 0;
+    vi.stubGlobal('fetch', async () => {
+      calls++;
+      throw new TypeError('network down');
+    });
+    await expect(fetchWithRetry('/api/health', {}, true)).rejects.toThrow('network down');
+    expect(calls).toBe(2);
+    calls = 0;
+    vi.stubGlobal('fetch', async () => new Response('', { status: ++calls === 1 ? 404 : 200 }));
+    expect((await fetchWithRetry('/api/x', {}, true)).status).toBe(404);
+    expect(calls).toBe(1);
   });
 });

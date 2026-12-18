@@ -134,12 +134,13 @@ These nodes and this channel back the live demo at https://kioskpulse.vercel.app
 **Live now: Vercel for the web app, the API behind a tunnel.** Vercel cannot run the backend (two always-on fnn nodes with P2P, SQLite, long-lived streams, the IoT daemon), so it hosts only the static PWA and rewrites `/api/*` to the KioskPulse API, which runs on the team's machine next to the nodes and is reached through a Cloudflare quick tunnel. fnn RPC never leaves localhost; `/api/daemon/*` is blocked on Vercel and refused by the server for any proxied request.
 
 ```sh
-npm run nodes:start && npm run start -w @kioskpulse/server   # and, in another terminal: npm run start -w @kioskpulse/daemon
-cloudflared tunnel --protocol http2 --url http://127.0.0.1:3000   # prints https://<random>.trycloudflare.com
-npm run deploy:vercel -- --api https://<random>.trycloudflare.com # builds the PWA and deploys it with the /api rewrite
+npm run nodes:start   # the two fnn nodes, once per boot
+npm run live:start    # API + IoT daemon + Cloudflare quick tunnel (detached, logs in node-data/logs/), then redeploys Vercel with the new tunnel URL
+npm run live:stop     # stops what live:start started (not the nodes)
+# by hand instead: cloudflared tunnel --protocol http2 --url http://127.0.0.1:3000, then npm run deploy:vercel -- --api https://<random>.trycloudflare.com
 ```
 
-Limits of this setup: the demo works only while that machine, the nodes and the tunnel are running; a quick tunnel gets a new URL each time it starts (re-run `deploy:vercel` with it); quick tunnels and Vercel rewrites buffer Server-Sent Events, so the operator console falls back to polling `/api/events/log` ("Live · polling"). Visitors share the rate limits, because requests reach the API through the proxies.
+Limits of this setup: the demo works only while that machine, the nodes and the tunnel are running (after a reboot or sleep: `npm run nodes:start` then `npm run live:start`); a quick tunnel gets a new URL each time it starts (re-run `deploy:vercel` with it); quick tunnels and Vercel rewrites buffer Server-Sent Events, so the operator console falls back to polling `/api/events/log` ("Live · polling"). Visitors share the rate limits, because requests reach the API through the proxies. A few percent of requests through Vercel and the tunnel fail with a quick 502; the web app retries reads and Stop once, and pages keep their last data while polling.
 
 **For a permanent deployment: Docker on a Linux VPS.** [infra/docker-compose.yml](infra/docker-compose.yml) runs both fnn nodes, the API, the IoT daemon and Caddy (HTTPS, static PWA, `/api` proxy). Only ports 80/443 and the kiosk's Fiber P2P port are published; fnn RPC stays on localhost. The images build and start (checked with Docker Desktop on 17 Dec 2026); no VPS exists yet. Step by step: [infra/DEPLOY.md](infra/DEPLOY.md).
 

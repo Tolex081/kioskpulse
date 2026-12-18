@@ -21,7 +21,7 @@ Keep current. Node 26 runs the `.ts` files directly (type stripping): no build s
 - web: kiosk `/kiosk/demo-solar-booth-1`, customer `/k/demo-solar-booth-1`, session `/s/:id`, receipt `/r/:id`, console `/console`. Stopping a session needs the stop token from `POST /api/sessions` in header `x-stop-token` (the browser keeps it in localStorage).
 - PWA icons: `node scripts/make-icons.ts` (renders `apps/web/public/icon-*.png`)
 - hosting: `docker compose -f infra/docker-compose.yml up -d --build` on a VPS, with `infra/production.env` (see `infra/DEPLOY.md`; never run the same node keys in two places)
-- live demo: PWA on Vercel, API through a tunnel: `npm run start -w @kioskpulse/server`, `npm run start -w @kioskpulse/daemon`, `node-data/bin/cloudflared-2026.12.1/cloudflared.exe tunnel --protocol http2 --url http://127.0.0.1:3000`, then `npm run deploy:vercel -- --api https://<tunnel-host>` (new tunnel URL = redeploy). Repo: github.com/Tolex081/kioskpulse (private; judges invited as collaborators).
+- live demo: PWA on Vercel, API through a Cloudflare quick tunnel: `npm run nodes:start` then `npm run live:start` (starts API, daemon and tunnel detached, logs in `node-data/logs/`, redeploys Vercel with the new tunnel URL) · `npm run live:stop` · by hand: `npm run deploy:vercel -- --api https://<tunnel-host>`. Repo: github.com/Tolex081/kioskpulse (private; judges invited as collaborators).
 - new env in Phase 3: `SESSION_MAX_SECONDS` (auto-stop), `TRUST_PROXY=loopback` behind Caddy
 - Imports between TS files use the `.ts` extension; only erasable TS syntax (no enums, no parameter properties).
 

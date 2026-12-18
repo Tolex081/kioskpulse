@@ -176,20 +176,42 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(
-  method: 'GET' | 'POST',
-  path: string,
-  schema: z.ZodType<T>,
-  opts: { body?: unknown; headers?: Record<string, string>; signal?: AbortSignal } = {},
-): Promise<T> {
+/** Gateway errors a proxy on the way (Vercel, a tunnel) returns now and then without reaching the API. */
+const TRANSIENT = new Set([502, 503, 504]);
+export const RETRY_DELAY_MS = 400;
+
+type RequestOpts = { body?: unknown; headers?: Record<string, string>; signal?: AbortSignal; retry?: boolean };
+
+/**
+ * One fetch, repeated once after a short pause on a network error or a gateway error when `retry`
+ * is set. Only for requests that are safe to repeat: reads, and Stop (stopping twice is a no-op).
+ */
+export async function fetchWithRetry(path: string, init: RequestInit, retry: boolean): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const last = !retry || attempt === 1;
+    try {
+      const res = await fetch(path, init);
+      if (last || !TRANSIENT.has(res.status)) return res;
+    } catch (err) {
+      if ((err as Error).name === 'AbortError' || last) throw err;
+    }
+    await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+  }
+}
+
+async function request<T>(method: 'GET' | 'POST', path: string, schema: z.ZodType<T>, opts: RequestOpts = {}): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, {
-      method,
-      headers: { ...(opts.headers ?? {}), ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}) },
-      ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
-      ...(opts.signal ? { signal: opts.signal } : {}),
-    });
+    res = await fetchWithRetry(
+      path,
+      {
+        method,
+        headers: { ...(opts.headers ?? {}), ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}) },
+        ...(opts.body !== undefined ? { body: JSON.stringify(opts.body) } : {}),
+        ...(opts.signal ? { signal: opts.signal } : {}),
+      },
+      opts.retry ?? method === 'GET',
+    );
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err;
     throw new ApiError(0, 'offline', 'Cannot reach the kiosk server. Check the connection and try again.');
@@ -212,7 +234,7 @@ export const api = {
   session: (id: string, signal?: AbortSignal) => request('GET', `/api/sessions/${encodeURIComponent(id)}`, sessionSchema, signal ? { signal } : {}),
   startSession: (kioskId: string) => request('POST', '/api/sessions', startedSchema, { body: { kioskId } }),
   stopSession: (id: string, stopToken: string) =>
-    request('POST', `/api/sessions/${encodeURIComponent(id)}/stop`, sessionSchema, { headers: { 'x-stop-token': stopToken } }),
+    request('POST', `/api/sessions/${encodeURIComponent(id)}/stop`, sessionSchema, { headers: { 'x-stop-token': stopToken }, retry: true }),
   receipt: (id: string, signal?: AbortSignal) =>
     request('GET', `/api/sessions/${encodeURIComponent(id)}/receipt`, receiptSchema, signal ? { signal } : {}),
 };
