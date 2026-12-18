@@ -57,7 +57,9 @@ The web app is hosted on Vercel. The two testnet Fiber nodes (IDs and channel in
 
 ## 5. Demo video
 
-`TODO:` link (YouTube unlisted or similar), about 3 minutes. Shot list: [docs/DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+`TODO:` link (YouTube unlisted or similar), about 2.5 minutes. Shot list: [docs/DEMO_SCRIPT.md](DEMO_SCRIPT.md).
+
+**Disclosure.** Every shot is a real screen recording of the live demo on CKB testnet (17–18 Dec 2026): the kiosk, phone, receipt and console pages of kioskpulse.vercel.app, and `npm run nodes:status` in a terminal. The energy meter and the relay are simulated, and the customer wallet is a custodial demo node; the video labels all three on screen. The narration text was drafted with Claude (Claude Code) from the project's measured facts and approved by the presenter. The narration voice is a **synthetic clone of the presenter's own voice**, generated locally with Chatterbox-Turbo (Resemble AI, MIT licence) from a sample of their voice. Music: "Ambient Voyager" by Zeropage, CC BY 3.0 (credited in the video; keep the credit in the video description).
 
 ## 6. Technical breakdown: live vs mocked
 
