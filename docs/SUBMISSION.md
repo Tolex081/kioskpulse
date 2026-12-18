@@ -73,7 +73,7 @@ No smart contracts were deployed; KioskPulse uses Fiber's own FundingLock and Co
 
 ## 7. Repository access
 
-Public on GitHub: https://github.com/Tolex081/kioskpulse (branch `master`), readable by anyone without an invitation. `TODO:` choose a licence (none is granted yet).
+Public on GitHub: https://github.com/Tolex081/kioskpulse (branch `master`), readable by anyone without an invitation. No licence is granted (all rights reserved; public for reading and review).
 
 ## 8. Roadmap and go-to-market
 
