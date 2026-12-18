@@ -161,4 +161,4 @@ Stack: fnn v0.10.1 · Node 26 · TypeScript (strict) · Fastify 5 + zod 4 · Rea
 
 ## Licence
 
-`TODO:` choose a licence (none is granted yet). The repository is private; judges get access by invitation.
+`TODO:` choose a licence (none is granted yet). The repository is public.
